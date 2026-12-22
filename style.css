@@ -1,0 +1,60 @@
+
+*{box-sizing:border-box}
+body{
+ margin:0;padding:18px 16px 100px;
+ background:radial-gradient(circle at top,#38206c,#100b24 65%);
+ color:white;font-family:Arial,sans-serif;
+}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:23px;font-weight:900;color:#ff75b6}
+.logo span{color:white}
+.coins{background:#ffffff18;padding:10px 14px;border-radius:20px}
+.hero{
+ padding:28px 22px;border-radius:25px;
+ background:linear-gradient(130deg,#7841ad,#302467,#263b76);
+ box-shadow:0 12px 35px #0005;
+}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#dfc5ff;font-weight:bold}
+h1{font-size:53px;line-height:.98;margin:20px 0 12px}
+h1 span{color:#ffacd2}
+p{color:#ded6ef;line-height:1.5;font-size:14px}
+button{
+ border:0;border-radius:13px;padding:14px 17px;
+ background:linear-gradient(100deg,#ff65a8,#ff958b);
+ color:#34143f;font-weight:900;margin:8px 5px 0 0;
+}
+button.secondary{background:#ffffff22;color:white;border:1px solid #ffffff44}
+h2{font-size:21px;margin:30px 0 15px}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.games article{
+ min-height:135px;padding:17px;border-radius:19px;
+ background:linear-gradient(140deg,#8247ae,#3c286c);
+ border:1px solid #ffffff25;font-size:36px;
+}
+.games article:nth-child(2){background:linear-gradient(140deg,#bd4e91,#733c9a)}
+.games article:nth-child(3){background:linear-gradient(140deg,#d68b43,#994b47)}
+.games article:nth-child(4){background:linear-gradient(140deg,#315b9c,#26316d)}
+.games article:nth-child(5){background:linear-gradient(140deg,#268e92,#205b83)}
+.games article:nth-child(6){background:linear-gradient(140deg,#a3447e,#653c9b)}
+.games article:nth-child(7){background:linear-gradient(140deg,#8c7535,#65502b)}
+.games article:nth-child(8){background:linear-gradient(140deg,#468d68,#286b70)}
+.games b,.games small{display:block}
+.games b{font-size:14px;margin-top:12px}
+.games small{font-size:11px;color:#eee;margin-top:5px}
+.social{
+ margin-top:25px;padding:20px;border-radius:22px;
+ background:linear-gradient(110deg,#28204f,#432d78);
+}
+nav{
+ position:fixed;bottom:0;left:0;right:0;
+ display:flex;justify-content:space-around;
+ background:#130d29;padding:12px 5px 22px;
+ border-top:1px solid #ffffff22;
+}
+nav button{background:none;color:white;margin:0;padding:5px;font-size:20px}
+nav small{display:block;font-size:10px}
+#toast{
+ position:fixed;bottom:85px;left:50%;transform:translateX(-50%);
+ background:white;color:#21104b;padding:12px 20px;
+ border-radius:20px;display:none;font-size:13px;font-weight:bold;
+}
