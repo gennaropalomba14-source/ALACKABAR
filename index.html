@@ -1,0 +1,54 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#21104b">
+<title>ALACKABAR</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">A<span> LACKABAR</span></div>
+  <div class="coins">🪙 1.250</div>
+</header>
+
+<section class="hero">
+  <div class="eyebrow">IL TUO MONDO MULTIPLAYER</div>
+  <h1>Pronto a<br><span>giocare?</span></h1>
+  <p>Entra, trova i tuoi amici e divertiti!</p>
+  <button onclick="createRoom()">＋ CREA STANZA</button>
+  <button class="secondary" onclick="joinRoom()">ENTRA CON CODICE</button>
+</section>
+
+<h2>🎮 Giochi popolari</h2>
+<div class="games">
+  <article onclick="openGame('Who’s the Spy')">🕵️<b>Who's the Spy</b><small>Scopri chi mente</small></article>
+  <article onclick="openGame('Guess My Drawing')">🎨<b>Guess My Drawing</b><small>Disegna e indovina</small></article>
+  <article onclick="openGame('Ludo')">🎲<b>Ludo</b><small>Gioca con gli amici</small></article>
+  <article onclick="openGame('Space Werewolf')">🐺<b>Space Werewolf</b><small>Scopri il traditore</small></article>
+  <article onclick="openGame('Bingo')">🎯<b>Bingo</b><small>Prova la fortuna</small></article>
+  <article onclick="openGame('Mic Grab')">🎤<b>Mic Grab</b><small>La sfida musicale</small></article>
+  <article onclick="openGame('Jackaroo')">🃏<b>Jackaroo</b><small>Strategia e squadra</small></article>
+  <article onclick="openGame('Hide & Seek')">🙈<b>Hide & Seek</b><small>Trova gli amici</small></article>
+</div>
+
+<section class="social">
+  <h2>👥 Gioca insieme</h2>
+  <p>Crea una stanza privata e invita gli amici con un codice.</p>
+  <button onclick="createRoom()">CREA LA TUA STANZA</button>
+</section>
+
+<nav>
+  <button onclick="notify('Home')">⌂<small>Home</small></button>
+  <button onclick="notify('Stanze in arrivo')">♧<small>Stanze</small></button>
+  <button onclick="notify('Amici in arrivo')">♙<small>Amici</small></button>
+  <button onclick="notify('Profilo in arrivo')">☻<small>Profilo</small></button>
+</nav>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
