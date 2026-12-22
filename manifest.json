@@ -1,0 +1,10 @@
+
+{
+  "name": "ALACKABAR",
+  "short_name": "ALACKABAR",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100b24",
+  "theme_color": "#21104b",
+  "icons": []
+}
