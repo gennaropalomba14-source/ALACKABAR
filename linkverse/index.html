@@ -205,7 +205,7 @@ async function findAndPlayOnlineMotion(query){
 }
 
 let proceduralMotion=null;
-function normBone(n){return String(n||"").toLowerCase().replace(/^mixamorig/,"").replace(/[^a-z0-9]/g,"");}
+function normBone(n){return String(n||"").split(/[|:]/).pop().toLowerCase().replace(/^mixamorig/,"").replace(/[^a-z0-9]/g,"");}
 function findBone(rx){return avatarModel?.bones?.find(b=>rx.test(normBone(b.name)))||null;}
 function startProceduralMotion(name){
  const n=String(name||"").toLowerCase();
