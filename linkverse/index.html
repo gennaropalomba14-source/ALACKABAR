@@ -107,6 +107,88 @@ A10:["Dance Groove","Dance Side Step","Dance Point","Dance Bounce","Dance Twist"
 A11:["Jump Down","Forward Roll","Landing Roll","Run Slide","Dive Forward","Sneak Walk","Limp Walk","Injured Idle","Stagger Back","Hit Head","Lying Hurt","Get Up From Belly","Death Collapse","Death Spin","Death Blast Back","Zombie Walk","Zombie Idle","Zombie Attack","Hands Up","Surrender"]};
 const motionGroupByName={};for(const [g,names] of Object.entries(motionNames))for(const n of names)motionGroupByName[n.toLowerCase()]=g;
 const loopingMotions=new Set(["idle","breathing idle","look around","weight shift","arms crossed","hands on hips","bored","tired","nervous","phone idle","sitting idle","sitting talk","sleeping","kneeling idle","carry idle","carry walk","eat","fight idle","sword idle","pistol idle","pistol aim","rifle idle","rifle aim","bow draw","push up","sit up","plank","jumping jacks","swim","jump rope","dance groove","dance side step","dance point","dance bounce","dance twist","dance sway","dance shuffle","cheer","angry","sad","scared","sneak walk","limp walk","injured idle","lying hurt","zombie walk","zombie idle","hands up"]);
+
+let proceduralMotion=null;
+function normBone(n){return String(n||"").toLowerCase().replace(/^mixamorig/,"").replace(/[^a-z0-9]/g,"");}
+function findBone(rx){return avatarModel?.bones?.find(b=>rx.test(normBone(b.name)))||null;}
+function startProceduralMotion(name){
+ const n=String(name||"").toLowerCase();
+ let kind="gesture",duration=2.2,loop=false;
+ if(/dance|ball|groove|shuffle|sway|twist|cheer|celebrat/.test(n)){kind="dance";duration=5;loop=true;}
+ else if(/walk|jog|run|sprint|sneak|limp/.test(n)){kind="walk";duration=3.5;loop=true;}
+ else if(/jump|vault|climb/.test(n)){kind="jump";duration=1.8;}
+ else if(/sit|kneel|lie|sleep/.test(n)){kind="sit";duration=2.5;loop=/idle|sleep/.test(n);}
+ else if(/wave|salute|beckon|point|thumb|hand/.test(n)){kind="wave";duration=2.5;}
+ else if(/clap/.test(n)){kind="clap";duration=2.5;}
+ else if(/nod|shake head|angry|sad|scared|laugh/.test(n)){kind="head";duration=2.5;}
+ else if(/idle|breathing/.test(n)){kind="idle";duration=0;loop=true;}
+ proceduralMotion={name,kind,start:performance.now(),duration,loop};
+ $("avatarState").textContent="Movimento in esecuzione: "+name;
+}
+function updateProceduralMotion(){
+ const c=threeEngine,p=proceduralMotion,a=avatarModel;if(!c||!p||!a)return;
+ const t=(performance.now()-p.start)/1000;
+ const x=t*5.2, s=Math.sin(x), c2=Math.cos(x);
+ const bone=(rx)=>findBone(rx);
+ const rotate=(rx,px=0,py=0,pz=0)=>{const b=bone(rx);if(!b)return;const base=a.baseQuats.get(b);if(!base)return;b.quaternion.copy(base).multiply(new c.THREE.Quaternion().setFromEuler(new c.THREE.Euler(px,py,pz,"XYZ")));};
+ // Ripristina la posa neutra prima di applicare ogni fotogramma.
+ for(const b of a.bones){const q=a.baseQuats.get(b);if(q)b.quaternion.copy(q);}
+ const root=a.root;
+ if(p.kind==="dance"){
+  root.rotation.y=Math.sin(x*.45)*.2;
+  rotate(/hips|pelvis/,0,s*.34,s*.22);rotate(/spine/,s*.16,0,-s*.2);rotate(/spine1|chest/,c2*.12,0,-s*.13);
+  rotate(/leftarm|leftshoulder/,0,0,-1.05-Math.max(0,s)*.25);rotate(/rightarm|rightshoulder/,0,0,1.05+Math.max(0,-s)*.25);
+  rotate(/leftforearm/,0,0,-.55-Math.max(0,c2)*.35);rotate(/rightforearm/,0,0,.55+Math.max(0,-c2)*.35);
+  rotate(/leftupleg|leftthigh/,s*.35,0,0);rotate(/rightupleg|rightthigh/,-s*.35,0,0);
+  rotate(/leftleg|leftcalf/,Math.max(0,-s)*.55,0,0);rotate(/rightleg|rightcalf/,Math.max(0,s)*.55,0,0);
+  root.position.y=Math.max(0,Math.abs(s)*.045);
+ }else if(p.kind==="walk"){
+  rotate(/hips|pelvis/,s*.08,0,0);rotate(/spine/,0,0,-s*.05);
+  rotate(/leftupleg|leftthigh/,s*.58,0,0);rotate(/rightupleg|rightthigh/,-s*.58,0,0);
+  rotate(/leftleg|leftcalf/,Math.max(0,-s)*.65,0,0);rotate(/rightleg|rightcalf/,Math.max(0,s)*.65,0,0);
+  rotate(/leftarm|leftshoulder/,-s*.38,0,0);rotate(/rightarm|rightshoulder/,s*.38,0,0);
+ }else if(p.kind==="jump"){
+  const pulse=Math.max(0,Math.sin(Math.min(1,t/Math.max(.1,p.duration))*Math.PI));
+  rotate(/hips|pelvis/,-pulse*.2,0,0);rotate(/leftupleg|leftthigh/,-pulse*.45,0,0);rotate(/rightupleg|rightthigh/,-pulse*.45,0,0);
+  root.position.y=pulse*.32;
+ }else if(p.kind==="sit"){
+  const v=Math.min(1,t/1.1);rotate(/hips|pelvis/,v*.5,0,0);rotate(/leftupleg|leftthigh/,-v*.9,0,0);rotate(/rightupleg|rightthigh/,-v*.9,0,0);
+ }else if(p.kind==="wave"){
+  rotate(/leftarm|leftshoulder/,0,0,-1.35);rotate(/leftforearm/,0,0,-.65+Math.sin(x*1.6)*.5);
+ }else if(p.kind==="clap"){
+  rotate(/leftarm|leftshoulder/,0,0,-.8);rotate(/rightarm|rightshoulder/,0,0,.8);
+  rotate(/leftforearm/,0,0,-.35+Math.abs(s)*.25);rotate(/rightforearm/,0,0,.35-Math.abs(s)*.25);
+ }else if(p.kind==="head"){
+  rotate(/neck|head/,0,Math.sin(x)*.25,Math.sin(x*.6)*.08);
+ }else{
+  rotate(/spine/,Math.sin(x)*.025,0,0);
+ }
+ if(!p.loop&&t>p.duration){proceduralMotion=null;root.position.y=0;root.rotation.y=0;for(const b of a.bones){const q=a.baseQuats.get(b);if(q)b.quaternion.copy(q);} }
+}
+const actionAliases=[
+ {re:/\b(ball(a|are|iamo)|danza|danz(a|are)|scatenati|muoviti a ritmo)\b/i,clips:["Dance Groove","Dance Shuffle","Dance Sway"]},
+ {re:/\b(salta|salt(a|are)|fai un salto|jump)\b/i,clips:["Jump In Place"]},
+ {re:/\b(cammina|passeggia|avanza|vai avanti)\b/i,clips:["Walk"]},
+ {re:/\b(corri|scatta|corricchia)\b/i,clips:["Run"]},
+ {re:/\b(siediti|mettiti sedut[oa])\b/i,clips:["Sit Down","Sitting Idle"]},
+ {re:/\b(alzati|in piedi|tira(ti)? su)\b/i,clips:["Stand Up"]},
+ {re:/\b(saluta|fai ciao|ciao con la mano)\b/i,clips:["Wave"]},
+ {re:/\b(applaudi|batti le mani)\b/i,clips:["Clap"]},
+ {re:/\b(girati|voltati|fai un giro)\b/i,clips:["Turn 180"]},
+ {re:/\b(annuisci|di sì)\b/i,clips:["Nod"]},
+ {re:/\b(sc(u|ú)oti la testa|di no)\b/i,clips:["Shake Head"]},
+ {re:/\b(sdraiati|mettiti a dormire|dormi)\b/i,clips:["Lie Down","Sleeping"]},
+ {re:/\b(fai flessioni|piegamenti)\b/i,clips:["Push Up"]},
+ {re:/\b(fai squat|accovacciati)\b/i,clips:["Squat"]},
+ {re:/\b(inginocchiati|mettiti in ginocchio)\b/i,clips:["Kneel Down"]}
+];
+function searchAction(text){
+ const q=String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ for(const item of actionAliases)if(item.re.test(q))return item.clips;
+ const exact=Object.keys(motionGroupByName).find(k=>q.includes(k.toLowerCase()));
+ return exact?[exact]:[];
+}
+
 let textSession=null,textSessionCharacter=null;
 async function openVideoCall(){
  $("callName").textContent=selected.name+" · Videochiamata AI";$("callMessages").innerHTML="";show("call");
@@ -131,7 +213,7 @@ async function initAvatar3D(){
  let dragging=false,lastX=0;canvas.onpointerdown=e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!dragging||!avatarModel)return;avatarModel.root.rotation.y+=(e.clientX-lastX)*.008;lastX=e.clientX;};canvas.onpointerup=()=>dragging=false;canvas.onpointercancel=()=>dragging=false;
  const resize=()=>{if(!threeEngine)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));};
  if(avatarResize)window.removeEventListener("resize",avatarResize);avatarResize=resize;window.addEventListener("resize",resize);
- const frame=()=>{if(!threeEngine)return;const dt=Math.min(threeEngine.clock.getDelta(),.05);if(threeEngine.mixer)threeEngine.mixer.update(dt);threeEngine.ring.rotation.z+=dt*.18;renderer.render(scene,camera);threeEngine.loop=requestAnimationFrame(frame);};
+ const frame=()=>{if(!threeEngine)return;const dt=Math.min(threeEngine.clock.getDelta(),.05);if(threeEngine.mixer)threeEngine.mixer.update(dt);updateProceduralMotion();threeEngine.ring.rotation.z+=dt*.18;renderer.render(scene,camera);threeEngine.loop=requestAnimationFrame(frame);};
  threeEngine.loop=requestAnimationFrame(frame);
  await loadSelectedHuman(THREE);
 }
@@ -159,7 +241,7 @@ async function loadSelectedHuman(THREE){
  c.camera.fov=34;c.camera.updateProjectionMatrix();
  c.scene.add(root);
  c.model=root;c.mixer=new THREE.AnimationMixer(root);c.actions={};for(const clip of gltf.animations)c.actions[clip.name]=c.mixer.clipAction(clip);
- avatarModel={root,modelId,clips:gltf.animations};c.activeAction=null;playNativeMove("Idle");
+ const bones=[];root.traverse(o=>{if(o.isBone)bones.push(o);});const baseQuats=new Map(bones.map(b=>[b,b.quaternion.clone()]));avatarModel={root,modelId,clips:gltf.animations,bones,baseQuats};c.activeAction=null;startProceduralMotion("Idle");
 }
 function playNativeMove(name){
  const c=threeEngine,action=c?.actions?.[name];if(!action)return false;
@@ -171,16 +253,21 @@ function playNativeMove(name){
 }
 async function playMotion(name){
  const c=threeEngine;if(!c?.model||!avatarModel)return false;
- const group=motionGroupByName[String(name).toLowerCase()];if(!group)return playNativeMove(name);
- let gltf=motionCache.get(group);
- if(!gltf){$("avatarState").textContent="Carico animazione: "+name+"…";const url="https://characters.vinish.dev/vd-humanoid/"+motionGroups[group];gltf=await c.loader.loadAsync(url);motionCache.set(group,gltf);}
- const clip=gltf.animations.find(a=>a.name.toLowerCase()===String(name).toLowerCase());if(!clip)return playNativeMove(name);
- const action=c.mixer.clipAction(clip),loop=loopingMotions.has(name.toLowerCase());
- if(c.activeAction&&c.activeAction!==action)action.reset().crossFadeFrom(c.activeAction,.25,true);else action.reset();
- action.setLoop(loop?c.THREE.LoopRepeat:c.THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();c.activeAction=action;
- if(!loop)c.mixer.addEventListener("finished",function done(e){if(e.action!==action)return;c.mixer.removeEventListener("finished",done);playNativeMove("Idle");});
- $("avatarState").textContent="Movimento: "+name;return true;
+ const clipName=String(name||"").trim();
+ const group=motionGroupByName[clipName.toLowerCase()];
+ if(group){
+  try{
+   let gltf=motionCache.get(group);
+   if(!gltf){$("avatarState").textContent="Cerco animazione: "+clipName+"…";gltf=await c.loader.loadAsync("https://characters.vinish.dev/vd-humanoid/"+motionGroups[group]);motionCache.set(group,gltf);}
+   const clip=gltf.animations.find(a=>a.name.toLowerCase()===clipName.toLowerCase());
+   // Il catalogo esterno non sempre usa lo stesso rig dell'avatar: il movimento procedurale
+   // garantisce comunque un'azione visibile invece di mostrare una falsa conferma.
+   if(clip){const targetNames=new Set(avatarModel.bones.map(b=>normBone(b.name)));const trackNames=clip.tracks.map(t=>normBone(t.name.split(".")[0].replace(/^.*\[/,"").replace(/\]$/,"")));const matches=trackNames.filter(n=>targetNames.has(n)).length;if(matches>5){const action=c.mixer.clipAction(clip);if(c.activeAction&&c.activeAction!==action)action.reset().crossFadeFrom(c.activeAction,.2,true);else action.reset();action.setLoop(loopingMotions.has(clipName.toLowerCase())?c.THREE.LoopRepeat:c.THREE.LoopOnce,loopingMotions.has(clipName.toLowerCase())?Infinity:1);action.clampWhenFinished=true;action.play();c.activeAction=action;}}
+  }catch(e){console.warn("Libreria animazioni non disponibile, uso movimento locale",e);}
+ }
+ startProceduralMotion(clipName);return true;
 }
+
 function addCallBubble(text,who){const d=document.createElement("div");d.className="call-message "+who;d.textContent=text;const box=$("callMessages");if(box){box.append(d);box.scrollTop=box.scrollHeight;}}
 async function executeAIPlan(message){
  let t=String(message||"");const rx=/\[\[LV_MOVE:([^\]]{1,40})\]\]/gi;let m,found=[];
@@ -190,8 +277,16 @@ async function executeAIPlan(message){
  const out=t.trim();if(out){if($("call").classList.contains("active"))addCallBubble(out,"bot");else if($("chat").classList.contains("active"))addBubble(out,"bot");}
 }
 async function runAvatarCommand(raw){
- const q=String(raw||"").trim();if(!q)return;addCallBubble(q,"me");$("avatarState").textContent="L'AI interpreta la richiesta…";
- try{await ensureTextAI();textSession.sendUserMessage("COMANDO DI REGIA PER IL PERSONAGGIO 3D: "+q+". Capisci il significato anche se la frase non contiene il nome preciso di un movimento. Scegli fino a 4 clip compatibili dalla libreria qui sotto e inserisci nella tua risposta i marcatori esatti [[LV_MOVE:nome clip]]. Puoi comporre sequenze. Se nessuna clip è adatta, non fingere: spiega il limite. Catalogo: Walk, Slow Walk, Brisk Walk, Jog, Run, Sprint, Walk Backward, Strafe Left, Strafe Right, Crouch Walk, Turn Left 90, Turn Right 90, Turn 180, Walk Start, Walk Stop, Idle, Breathing Idle, Look Around, Weight Shift, Arms Crossed, Hands On Hips, Bored, Tired, Nervous, Phone Idle, Wave, Point, Nod, Shake Head, Shrug, Clap, Beckon, Talking 1, Talking 2, Talking 3, Thumbs Up, Salute, Bow, Jump In Place, Running Jump, Fall Loop, Land, Ladder Climb Up, Ladder Climb Down, Climb Ledge, Vault, Crawl, Army Crawl, Sit Down, Sitting Idle, Sitting Talk, Typing, Stand Up, Sitting On Ground, Lie Down, Sleeping, Get Up, Kneel Down, Kneeling Idle, Pick Up, Put Down, Carry Idle, Carry Walk, Push, Pull, Open Door, Press Button, Throw, Drink, Eat, Phone Call, Fight Idle, Punch, Punch Combo, Front Kick, Roundhouse Kick, Block, Dodge, Hit Front, Hit Back, Knock Down, Death Backward, Death Forward, Sword Idle, Sword Slash, Sword Thrust, Sword Block, Pistol Idle, Pistol Aim, Pistol Shoot, Pistol Reload, Rifle Idle, Rifle Aim, Rifle Shoot, Rifle Reload, Bow Draw, Bow Shoot, Push Up, Sit Up, Squat, Lunge, Plank, Jumping Jacks, Stretch, Kick Ball, Basketball Shot, Swim, Jump Rope, Dance Groove, Dance Side Step, Dance Point, Dance Bounce, Dance Twist, Dance Sway, Dance Shuffle, Cheer, Celebrate, Angry, Sad, Scared, Laugh, Victory, Defeat, Jump Down, Forward Roll, Landing Roll, Run Slide, Dive Forward, Sneak Walk, Limp Walk, Injured Idle, Stagger Back, Hit Head, Lying Hurt, Get Up From Belly, Death Collapse, Death Spin, Death Blast Back, Zombie Walk, Zombie Idle, Zombie Attack, Hands Up, Surrender.");}
+ const q=String(raw||"").trim();if(!q)return;addCallBubble(q,"me");
+ const matches=searchAction(q);
+ if(matches.length){
+  $("avatarState").textContent="Azione trovata: "+matches.join(" → ");
+  try{for(const name of matches.slice(0,3))await playMotion(name);addCallBubble("Azione avviata: "+matches.join(" → "),"bot");}
+  catch(e){$("avatarState").textContent="Non sono riuscito ad avviare il movimento";addCallBubble("Errore durante l'azione: "+(e?.message||"problema animazione"),"bot");}
+  return;
+ }
+ $("avatarState").textContent="Cerco l'azione più adatta…";
+ try{await ensureTextAI();textSession.sendUserMessage("Interpreta il comando corporeo in italiano: "+q+". Cerca nel catalogo il movimento semanticamente più vicino. Rispondi OBBLIGATORIAMENTE con uno o più marcatori esatti [[LV_MOVE:nome esatto]], massimo 3. Non dire mai che hai eseguito un'azione se non hai emesso un marcatore. Se nessuna azione è adatta, spiega il limite. Catalogo: Walk, Slow Walk, Brisk Walk, Jog, Run, Sprint, Walk Backward, Strafe Left, Strafe Right, Crouch Walk, Turn Left 90, Turn Right 90, Turn 180, Walk Start, Walk Stop, Idle, Breathing Idle, Look Around, Weight Shift, Arms Crossed, Hands On Hips, Bored, Tired, Nervous, Phone Idle, Wave, Point, Nod, Shake Head, Shrug, Clap, Beckon, Talking 1, Talking 2, Talking 3, Thumbs Up, Salute, Bow, Jump In Place, Running Jump, Fall Loop, Land, Ladder Climb Up, Ladder Climb Down, Climb Ledge, Vault, Crawl, Army Crawl, Sit Down, Sitting Idle, Sitting Talk, Typing, Stand Up, Sitting On Ground, Lie Down, Sleeping, Get Up, Kneel Down, Kneeling Idle, Pick Up, Put Down, Carry Idle, Carry Walk, Push, Pull, Open Door, Press Button, Throw, Drink, Eat, Phone Call, Fight Idle, Punch, Punch Combo, Front Kick, Roundhouse Kick, Block, Dodge, Hit Front, Hit Back, Knock Down, Death Backward, Death Forward, Sword Idle, Sword Slash, Sword Thrust, Sword Block, Pistol Idle, Pistol Aim, Pistol Shoot, Pistol Reload, Rifle Idle, Rifle Aim, Rifle Shoot, Rifle Reload, Bow Draw, Bow Shoot, Push Up, Sit Up, Squat, Lunge, Plank, Jumping Jacks, Stretch, Kick Ball, Basketball Shot, Swim, Jump Rope, Dance Groove, Dance Side Step, Dance Point, Dance Bounce, Dance Twist, Dance Sway, Dance Shuffle, Cheer, Celebrate, Angry, Sad, Scared, Laugh, Victory, Defeat, Jump Down, Forward Roll, Landing Roll, Run Slide, Dive Forward, Sneak Walk, Limp Walk, Injured Idle, Stagger Back, Hit Head, Lying Hurt, Get Up From Belly, Death Collapse, Death Spin, Death Blast Back, Zombie Walk, Zombie Idle, Zombie Attack, Hands Up, Surrender.");}
  catch(e){$("avatarState").textContent="AI non connessa";addCallBubble("Connessione AI non riuscita: "+(e?.message||"controlla internet"),"bot");}
 }
 async function ensureTextAI(){
