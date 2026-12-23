@@ -969,3 +969,22 @@ function startRoomRealtime() {
     })
     .subscribe();
 }
+
+
+async function selectOnlineRoom(id) {
+  alackSelectedRoom=rooms.find(r=>r.id===id)||null;
+  if(!alackSelectedRoom)return;
+  closeModal();
+  try{
+    const active=await window.supabaseClient.from("alack_game_sessions").select("*")
+      .eq("room_id",id).eq("status","playing").order("created_at",{ascending:false}).limit(1);
+    if(active.error)throw active.error;
+    if(active.data?.[0]){
+      const row=active.data[0];
+      await enterOnlineSession(row,alackGameLabels[row.game_key]||"Who's the Spy");
+      return;
+    }
+  }catch(e){showSupabaseError(e);return;}
+  notify("Stanza "+alackSelectedRoom.code+" selezionata. Ora scegli un gioco.");
+  document.querySelector(".games")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
