@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#090912"><meta name="description" content="Linkverse AI — incontra personaggi virtuali, chatta e parla con loro.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="icon.svg"><meta name="apple-mobile-web-app-title" content="Linkverse">
 <title>LINKVERSE</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <style>
 :root{color-scheme:dark;--bg:#090912;--panel:#141421;--muted:#9898ad;--line:#28283b;--pink:#fa65b5;--violet:#8e7bff;--cyan:#67dff5}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#35204c 0,transparent 42%),var(--bg);color:#f8f6ff;font:15px Inter,system-ui,sans-serif;min-height:100vh;padding-bottom:90px}
@@ -130,9 +131,9 @@ async function initAvatar3D(){
  let dragging=false,lastX=0;canvas.onpointerdown=e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!dragging||!avatarModel)return;avatarModel.root.rotation.y+=(e.clientX-lastX)*.008;lastX=e.clientX;};canvas.onpointerup=()=>dragging=false;canvas.onpointercancel=()=>dragging=false;
  const resize=()=>{if(!threeEngine)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));};
  if(avatarResize)window.removeEventListener("resize",avatarResize);avatarResize=resize;window.addEventListener("resize",resize);
- await loadSelectedHuman(THREE);
  const frame=()=>{if(!threeEngine)return;const dt=Math.min(threeEngine.clock.getDelta(),.05);if(threeEngine.mixer)threeEngine.mixer.update(dt);threeEngine.ring.rotation.z+=dt*.18;renderer.render(scene,camera);threeEngine.loop=requestAnimationFrame(frame);};
  threeEngine.loop=requestAnimationFrame(frame);
+ await loadSelectedHuman(THREE);
 }
 async function loadSelectedHuman(THREE){
  const c=threeEngine,modelId=selected.avatarId||avatarCatalog[selected.id]||"sophia_formal";
