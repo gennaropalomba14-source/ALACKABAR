@@ -779,3 +779,176 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
+
+
+
+// ================= MULTIPLAYER REALE PER TUTTI GLI 8 GIOCHI =================
+// Le mosse vengono salvate in alack_game_events e distribuite da Supabase Realtime.
+let alackSelectedRoom = null;
+let alackSession = null;
+let alackChannel = null;
+let alackLastEventId = 0;
+let alackOnlineState = { feed:[], scores:{}, positions:{}, strokes:[], drawn:[], votes:{}, hidden:{}, cards:{} };
+let alackOnlineBusy = false;
+const alackGameKeys = {
+  "Who's the Spy":"whos_the_spy","Guess My Drawing":"guess_my_drawing","Ludo":"ludo",
+  "Space Werewolf":"space_werewolf","Bingo":"bingo","Mic Grab":"mic_grab",
+  "Jackaroo":"jackaroo","Hide & Seek":"hide_and_seek"
+};
+const alackGameLabels = {
+  whos_the_spy:"Who's the Spy",guess_my_drawing:"Guess My Drawing",ludo:"Ludo",
+  space_werewolf:"Space Werewolf",bingo:"Bingo",mic_grab:"Mic Grab",
+  jackaroo:"Jackaroo",hide_and_seek:"Hide & Seek"
+};
+
+async function loadRooms() {
+  if (!window.supabaseClient) return;
+  try {
+    const user = await ensureSupabaseUser();
+    const client = window.supabaseClient;
+    const membership = await client.from("alack_room_players")
+      .select("room_id,user_id,player_name,joined_at");
+    if (membership.error) throw membership.error;
+    const ids = [...new Set((membership.data || []).map(x=>x.room_id))];
+    if (!ids.length) { rooms=[]; updateRooms(); return; }
+    const rr = await client.from("alack_rooms")
+      .select("id,code,owner_id,owner_name,bots,created_at").in("id",ids);
+    if (rr.error) throw rr.error;
+    rooms = (rr.data||[]).map(r=>({
+      id:r.id,code:r.code,owner:r.owner_name,ownerId:r.owner_id,bots:r.bots||0,
+      players:(membership.data||[]).filter(x=>x.room_id===r.id)
+        .map(x=>({id:x.user_id,name:x.player_name}))
+    }));
+    updateRooms();
+  } catch(e) { showSupabaseError(e); }
+}
+function renderRooms() {
+  modal("🏠 STANZE MULTIPLAYER",'<p>Ogni stanza accetta da 2 a 4 telefoni. Seleziona una stanza, poi scegli un gioco.</p><button onclick="createRoom()">＋ CREA STANZA</button><input id="roomCode" placeholder="Codice stanza" maxlength="8" autocapitalize="characters"><button onclick="joinRoom()">ENTRA CON CODICE</button><div id="roomList"><p>Caricamento…</p></div>');
+  loadRooms();
+}
+function updateRooms() {
+  const list=$("roomList"); if(!list)return;
+  list.innerHTML=rooms.length?rooms.map(r=>'<div class="game-card"><b>🏠 '+escapeText(r.code)+'</b><p>Creatore: '+escapeText(r.owner)+'</p><p>👥 '+r.players.length+'/4 giocatori</p><p>'+r.players.map(p=>escapeText(p.name)+(p.id===supabaseUser?.id?' (tu)':'')).join(' · ')+'</p><button onclick="selectOnlineRoom(\''+r.id+'\')">SCEGLI STANZA</button><button onclick="copyRoom(\''+escapeText(r.code)+'\')">COPIA CODICE</button></div>').join(""):"<p>Non partecipi ancora a nessuna stanza.</p>";
+}
+function selectOnlineRoom(id) {
+  alackSelectedRoom=rooms.find(r=>r.id===id)||null;
+  if(!alackSelectedRoom)return;
+  closeModal();
+  notify("Stanza "+alackSelectedRoom.code+" selezionata. Ora scegli un gioco.");
+  document.querySelector(".games")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function stopOnlineChannel() {
+  if(alackChannel && window.supabaseClient) window.supabaseClient.removeChannel(alackChannel);
+  alackChannel=null;
+}
+function applyOnlineEvent(row) {
+  if(!row || Number(row.id)<=alackLastEventId)return;
+  alackLastEventId=Number(row.id);
+  const p=row.payload||{}, action=p.action||{}, actor=p.player_name||"Giocatore", uid=row.user_id;
+  alackOnlineState.feed.push({actor,action:action.type||row.event_type,data:action.data||{}});
+  if(alackOnlineState.feed.length>80)alackOnlineState.feed.shift();
+  const key=uid||actor;
+  const type=action.type, data=action.data||{};
+  if(type==="score")alackOnlineState.scores[key]=(alackOnlineState.scores[key]||0)+(Number(data.points)||1);
+  if(type==="roll"){const n=Math.max(1,Math.min(6,Number(data.value)||1));alackOnlineState.positions[key]=(alackOnlineState.positions[key]||0)+n;alackOnlineState.scores[key]=alackOnlineState.positions[key];}
+  if(type==="draw_number")alackOnlineState.drawn.push(Number(data.value));
+  if(type==="stroke")alackOnlineState.strokes.push({uid,color:data.color||"#25134b",points:data.points||[]});
+  if(type==="vote")alackOnlineState.votes[key]=data.target||"";
+  if(type==="card"){(alackOnlineState.cards[key] ||= []).push(data.value||"Carta");}
+  if(type==="hide_move")alackOnlineState.hidden[key]={x:data.x||0,y:data.y||0,hidden:!!data.hidden};
+  if(type==="hide_toggle"){alackOnlineState.hidden[key]={...(alackOnlineState.hidden[key]||{x:0,y:0}),hidden:!!data.hidden};}
+  if(type==="answer" && data.correct)alackOnlineState.scores[key]=(alackOnlineState.scores[key]||0)+2;
+  if(game && alackSession && row.session_id===alackSession.id)renderOnlineGame();
+}
+async function sendOnlineAction(type,data={}) {
+  if(!alackSession || alackOnlineBusy)return;
+  alackOnlineBusy=true;
+  try{
+    const payload={action:{type,data},player_name:profile.name};
+    const res=await window.supabaseClient.rpc("alack_send_game_event",{
+      p_session_id:alackSession.id,p_event_type:type,p_payload:payload
+    });
+    if(res.error)throw res.error;
+    // Ricarica l'evento dal database: stesso percorso per tutti i dispositivi.
+    const ev=await window.supabaseClient.from("alack_game_events").select("*")
+      .eq("id",res.data).single();
+    if(ev.error)throw ev.error;
+    applyOnlineEvent(ev.data);
+  }catch(e){showSupabaseError(e);}
+  finally{alackOnlineBusy=false;}
+}
+async function openGame(name) {
+  if(name==="Who’s the Spy")name="Who's the Spy";
+  if(!alackGameKeys[name])return notify("Gioco non disponibile.");
+  if(!alackSelectedRoom)return notify("Prima apri STANZE e seleziona una stanza.");
+  if(alackSelectedRoom.players.length<2)return notify("Servono almeno 2 telefoni nella stanza per iniziare.");
+  if(alackSelectedRoom.players.length>4)return notify("Il limite è di 4 giocatori per partita.");
+  try{
+    await ensureSupabaseUser();
+    const client=window.supabaseClient;
+    let q=await client.from("alack_game_sessions").select("*")
+      .eq("room_id",alackSelectedRoom.id).eq("status","playing")
+      .order("created_at",{ascending:false}).limit(1);
+    if(q.error)throw q.error;
+    let session=(q.data||[])[0];
+    if(session && session.game_key!==alackGameKeys[name])
+      return notify("Nella stanza è già in corso "+(alackGameLabels[session.game_key]||"un altro gioco")+".");
+    if(!session){
+      if(alackSelectedRoom.ownerId!==supabaseUser.id)
+        return notify("Il creatore della stanza deve avviare prima il gioco dal proprio telefono.");
+      const started=await client.rpc("alack_start_game",{p_room_code:alackSelectedRoom.code,p_game_key:alackGameKeys[name]});
+      if(started.error)throw started.error;
+      q=await client.from("alack_game_sessions").select("*").eq("id",started.data).single();
+      if(q.error)throw q.error;
+      session=q.data;
+    }
+    await enterOnlineSession(session,name);
+  }catch(e){showSupabaseError(e);}
+}
+async function enterOnlineSession(session,name) {
+  stopOnlineChannel();
+  alackSession=session; game={name,round:0,score:0}; alackLastEventId=0;
+  alackOnlineState={feed:[],scores:{},positions:{},strokes:[],drawn:[],votes:{},hidden:{},cards:{}};
+  const old=await window.supabaseClient.from("alack_game_events").select("*")
+    .eq("session_id",session.id).order("id",{ascending:true}).limit(500);
+  if(old.error)throw old.error;
+  (old.data||[]).forEach(applyOnlineEvent);
+  alackChannel=window.supabaseClient.channel("alack-game-"+session.id)
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"alack_game_events",filter:"session_id=eq."+session.id},p=>applyOnlineEvent(p.new))
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"alack_game_sessions",filter:"id=eq."+session.id},p=>{
+      alackSession=p.new;
+      if(p.new.status==="finished")notify("Partita terminata dal creatore.");
+    }).subscribe();
+  renderOnlineGame();
+}
+function renderOnlineGame(message="") {
+  if(!game||!alackSession)return;
+  const name=game.name, players=alackSelectedRoom?.players||[];
+  let controls="";
+  if(name==="Ludo")controls='<button onclick="sendOnlineAction(\'roll\',{value:Math.ceil(Math.random()*6)})">🎲 LANCIA IL DADO</button>';
+  else if(name==="Bingo")controls='<button onclick="sendOnlineAction(\'draw_number\',{value:Math.ceil(Math.random()*30)})">ESTRAI NUMERO</button><p>Numeri estratti: '+alackOnlineState.drawn.join(", ")+'</p><button onclick="sendOnlineAction(\'score\',{points:5})">DICHIARA BINGO (+5)</button>';
+  else if(name==="Guess My Drawing")controls='<p>Disegna: il tratto viene condiviso con tutti.</p><div class="draw-tools"><button onclick="setDrawColor(\'#25134b\')">🖊️</button><button onclick="setDrawColor(\'#ff4f9a\')">💗</button><button onclick="setDrawColor(\'#2388ff\')">💙</button><button onclick="setDrawColor(\'#24b879\')">💚</button><button onclick="setDrawColor(\'#ffffff\')">Gomma</button></div><canvas id="drawing" width="600" height="300"></canvas><input id="onlineGuess" placeholder="La tua risposta"><button onclick="sendOnlineAction(\'guess\',{text:$('onlineGuess').value})">INVIA RISPOSTA</button>';
+  else if(name==="Hide & Seek")controls='<p>Muoviti sulla mappa condivisa.</p><div class="move-controls"><span></span><button onclick="onlineHideMove(0,-1)">⬆️</button><span></span><button onclick="onlineHideMove(-1,0)">⬅️</button><button onclick="sendOnlineAction(\'hide_toggle\',{hidden:true})">🙈 NASCONDITI</button><button onclick="onlineHideMove(1,0)">➡️</button><span></span><button onclick="onlineHideMove(0,1)">⬇️</button><span></span></div><button onclick="sendOnlineAction(\'seek\',{})">CERCA GLI ALTRI</button><div class="game-card">'+Object.entries(alackOnlineState.hidden).map(([id,v])=>escapeText(id.slice(0,6))+': '+(v.hidden?'🙈 nascosto':'👣 in movimento')+' ('+v.x+','+v.y+')').join('<br>')+'</div>';
+  else if(name==="Jackaroo")controls='<button onclick="sendOnlineAction(\'card\',{value:[\'A\',\'K\',\'Q\',\'J\',\'10\',\'7\'][Math.floor(Math.random()*6)]})">🃏 PESCA CARTA</button>';
+  else if(name==="Mic Grab")controls='<p>Domanda: '+["Quale strumento ha i tasti bianchi e neri?","Quante corde ha normalmente una chitarra?","Come si chiama chi dirige un'orchestra?"][alackOnlineState.feed.filter(x=>x.action==="answer").length%3]+'</p><input id="onlineAnswer" placeholder="La tua risposta"><button onclick="sendOnlineAction(\'answer\',{text:$('onlineAnswer').value,correct:/piano|pianoforte|6|direttore/i.test($('onlineAnswer').value)})">RISPONDI</button>';
+  else controls='<p>Discutete e votate chi sospettate.</p><input id="onlineMessage" placeholder="Scrivi un messaggio"><button onclick="sendOnlineAction(\'message\',{text:$('onlineMessage').value})">INVIA</button><div>'+players.map(p=>'<button onclick="sendOnlineAction(\'vote\',{target:'+JSON.stringify(p.name)+'})">VOTA '+escapeText(p.name)+'</button>').join("")+'</div>';
+  const feed=alackOnlineState.feed.slice(-18).reverse().map(e=>'<p>• <b>'+escapeText(e.actor)+'</b>: '+escapeText(e.action)+(e.data.text?' — '+escapeText(e.data.text):e.data.value?' — '+escapeText(e.data.value):'')+'</p>').join("")||"<p>Ancora nessuna mossa. Inizia tu!</p>";
+  const scores=Object.entries(alackOnlineState.scores).map(([id,n])=>escapeText(id.slice(0,6))+': '+n).join(" · ")||"Nessun punto ancora";
+  modal("🌐 "+name+' · ONLINE', '<div class="game-card"><b>STANZA '+escapeText(alackSelectedRoom.code)+'</b><p>👥 '+players.length+'/4 giocatori collegati</p><p>'+players.map(p=>escapeText(p.name)).join(" · ")+'</p><p>🏆 Punteggi: '+scores+'</p></div><p>'+message+'</p>'+controls+'<h3>Attività in diretta</h3><div class="game-card" id="onlineFeed">'+feed+'</div><button onclick="leaveOnlineGame()">ESCI DALLA PARTITA</button>');
+  if(name==="Guess My Drawing")setupOnlineDrawing();
+}
+function onlineHideMove(dx,dy){
+  const current=alackOnlineState.hidden[supabaseUser.id]||{x:2,y:2};
+  sendOnlineAction("hide_move",{x:Math.max(0,Math.min(4,current.x+dx)),y:Math.max(0,Math.min(4,current.y+dy)),hidden:false});
+}
+function setupOnlineDrawing(){
+  const c=$("drawing");if(!c)return;
+  const ctx=c.getContext("2d");ctx.lineWidth=7;ctx.lineCap="round";
+  alackOnlineState.strokes.forEach(s=>{if(s.points.length<2)return;ctx.strokeStyle=s.color;ctx.beginPath();s.points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();});
+  let active=false,points=[];
+  const point=e=>{const r=c.getBoundingClientRect();return [Math.round((e.clientX-r.left)*c.width/r.width),Math.round((e.clientY-r.top)*c.height/r.height)];};
+  c.onpointerdown=e=>{active=true;points=[point(e)];c.setPointerCapture(e.pointerId);};
+  c.onpointermove=e=>{if(!active)return;const p=point(e);points.push(p);ctx.strokeStyle=drawingColor;ctx.beginPath();ctx.moveTo(...points[points.length-2]);ctx.lineTo(...p);ctx.stroke();};
+  c.onpointerup=()=>{active=false;if(points.length>1)sendOnlineAction("stroke",{color:drawingColor,points});};
+}
+function leaveOnlineGame(){stopOnlineChannel();alackSession=null;game=null;closeModal();notify("Sei uscito dalla visualizzazione della partita.");}
