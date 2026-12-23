@@ -113,16 +113,15 @@ const loopingMotions=new Set(["idle","breathing idle","look around","weight shif
 let onlineMotionCatalog=null,retargetEngine=null;
 async function getOnlineMotionCatalog(){
  if(onlineMotionCatalog)return onlineMotionCatalog;
- const all=[];let offset=0,total=Infinity;
- while(offset<total&&offset<6000){
-  const res=await fetch("https://three.ws/api/animations/library?limit=1000&offset="+offset,{cache:"no-store"});
-  if(!res.ok)throw new Error("Catalogo online non raggiungibile ("+res.status+")");
-  const data=await res.json();const page=Array.isArray(data.clips)?data.clips:[];
-  all.push(...page);total=Number(data.total)||page.length;
-  if(data.next_offset==null||!page.length)break;
-  offset=Number(data.next_offset);
- }
- onlineMotionCatalog=all.filter(x=>x&&x.url&&x.name);return onlineMotionCatalog;
+ const endpoint="https://three.ws/animations/manifest.json";
+ const res=await fetch(endpoint,{cache:"no-store",mode:"cors"});
+ if(!res.ok)throw new Error("Manifest animazioni non raggiungibile (HTTP "+res.status+")");
+ const type=res.headers.get("content-type")||"";
+ if(!type.includes("json"))throw new Error("Il catalogo ha restituito "+type+" invece di JSON");
+ const data=await res.json();
+ if(!Array.isArray(data)||!data.length)throw new Error("Il manifest online è vuoto o in formato inatteso");
+ onlineMotionCatalog=data.filter(x=>x&&x.name&&x.url).map(x=>({...x,url:new URL(x.url,endpoint).href,label:x.label||x.name,loop:!!x.loop}));
+ return onlineMotionCatalog;
 }
 function motionSearchTerms(q){
  const text=String(q||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -156,12 +155,16 @@ async function loadRetargetEngine(){
 async function playOnlineMotion(item){
  if(!threeEngine?.model||!avatarModel)throw new Error("Avatar non pronto");
  const status=$("avatarState");status.textContent="Scarico clip online: "+(item.label||item.name)+"…";
- const response=await fetch(item.url);if(!response.ok)throw new Error("Clip non disponibile ("+response.status+")");
+ const response=await fetch(item.url,{mode:"cors"});
+ if(!response.ok)throw new Error("Clip non disponibile (HTTP "+response.status+")");
+ const type=response.headers.get("content-type")||"";
+ if(!type.includes("json"))throw new Error("La clip "+item.name+" non è JSON ("+type+")");
  const json=await response.json();
  const engine=await loadRetargetEngine();
+ if(typeof engine.parseClipJSON!=="function"||typeof engine.retargetClipToObject!=="function")throw new Error("Motore retargeting caricato senza le funzioni richieste");
  const source=engine.parseClipJSON(json,item.name);
  const result=engine.retargetClipToObject(source,avatarModel.root);
- if(!result?.clip)throw new Error("Questa clip non è compatibile con lo scheletro (copertura "+Math.round((result?.coverage||0)*100)+"%)");
+ if(!result?.clip)throw new Error("Clip incompatibile con lo scheletro: copertura "+Math.round((result?.coverage||0)*100)+"%, "+(result?.matched||0)+"/"+(result?.total||0)+" ossa");
  if(threeEngine.activeAction){threeEngine.activeAction.fadeOut(.18);}
  const action=threeEngine.mixer.clipAction(result.clip);
  action.reset().setLoop(item.loop?threeEngine.THREE.LoopRepeat:threeEngine.THREE.LoopOnce,item.loop?Infinity:1);
@@ -353,12 +356,25 @@ async function executeAIPlan(message){
 async function runAvatarCommand(raw){
  const q=String(raw||"").trim();if(!q)return;addCallBubble(q,"me");
  try{
-  const chosen=await findAndPlayOnlineMotion(q);
-  addCallBubble("Ho trovato e avviato la clip: "+(chosen.label||chosen.name),"bot");
+  $("avatarState").textContent="Apro il catalogo online delle animazioni…";
+  const catalog=await getOnlineMotionCatalog();
+  let ranked=rankOnlineMotion(q,catalog);
+  if(!ranked.length){
+   $("avatarState").textContent="L'AI interpreta il comando e cerca nel catalogo…";
+   await ensureTextAI();
+   textSession.sendUserMessage("Traduci questa richiesta in parole chiave inglesi concrete per cercare un'animazione 3D nel catalogo: "+q+". Rispondi esclusivamente con [[LV_SEARCH:keywords]] e non dire che hai eseguito l'azione.");
+   return;
+  }
+  let lastError;
+  for(const candidate of ranked.slice(0,8)){
+   try{await playOnlineMotion(candidate);addCallBubble("Clip trovata e avviata: "+(candidate.label||candidate.name),"bot");return;}
+   catch(e){lastError=e;console.warn("Clip non riproducibile:",candidate.name,e);}
+  }
+  throw lastError||new Error("Nessuna clip compatibile trovata");
  }catch(err){
-  console.warn("Ricerca diretta online non riuscita:",err);
-  try{$("avatarState").textContent="Interpreto il movimento e preparo una nuova ricerca online…";await ensureTextAI();textSession.sendUserMessage("Traduci questa richiesta in 2-6 parole chiave inglesi concrete da cercare nel catalogo pubblico di animazioni 3D: "+q+". Non affermare di aver eseguito nulla. Rispondi esclusivamente così: [[LV_SEARCH:parole chiave inglesi]]");}
-  catch(e){$("avatarState").textContent="Ricerca online non disponibile";addCallBubble("Non riesco a interrogare il catalogo o l AI: "+(e?.message||""),"bot");}
+  console.error("Ricerca catalogo animazioni fallita:",err);
+  $("avatarState").textContent="Errore nella ricerca del catalogo";
+  addCallBubble("Ricerca animazioni non riuscita: "+(err?.message||"errore sconosciuto"),"bot");
  }
 }
 async function ensureTextAI(){
