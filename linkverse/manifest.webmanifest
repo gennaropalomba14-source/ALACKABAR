@@ -1,1 +1,1 @@
-{"name":"LINKVERSE AI","short_name":"Linkverse","start_url":"./","scope":"./","display":"standalone","background_color":"#090912","theme_color":"#090912","description":"Incontra personaggi virtuali e inizia nuove storie."}
+{"name":"LINKVERSE","short_name":"LINKVERSE","start_url":"./","scope":"./","display":"standalone","background_color":"#090912","theme_color":"#090912","description":"Incontra personaggi virtuali e inizia nuove storie.","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
