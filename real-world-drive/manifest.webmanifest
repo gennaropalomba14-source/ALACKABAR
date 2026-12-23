@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "REAL DRIVE WORLD",
+  "short_name": "REAL DRIVE",
+  "description": "Global open-world driving simulator",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#06101c",
+  "theme_color": "#07111f",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
