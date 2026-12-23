@@ -26,7 +26,16 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;justify-conten
 <div class="hero"><div class="eyebrow">IL TUO MONDO, LE TUE STORIE</div><h1>Chi vuoi incontrare oggi?</h1><p>Scopri personaggi, inizia una storia e crea connessioni virtuali.</p></div>
 <div class="section"><h2>Scopri personaggi</h2><small id="count">6 personaggi</small></div>
 <div class="filters"><button class="filter active" data-filter="Tutti">Tutti</button><button class="filter" data-filter="Romantico">Romantici</button><button class="filter" data-filter="Fantasy">Fantasy</button><button class="filter" data-filter="Amicizia">Amicizia</button><button class="filter" data-filter="Avventura">Avventura</button></div>
-<div class="grid" id="grid"></div><p class="notice">Personaggi immaginari generati/interpretati da AI. Le conversazioni vocali richiedono microfono e connessione internet.</p>
+<div class="grid" id="grid"></div>
+<div class="section"><h2>Videochiamata interattiva</h2><small>Controllo tramite testo</small></div>
+<div style="padding:16px;border:1px solid #39304c;border-radius:20px;background:linear-gradient(130deg,#21172f,#141b2c);">
+ <div class="eyebrow">TU SCRIVI · IL PERSONAGGIO ESEGUE</div>
+ <h3 style="margin:8px 0;font-size:18px">Una scena, comandata da te.</h3>
+ <p class="muted" style="margin:0 0 12px">Scegli un personaggio e apri la modalità Videochiamata: non devi parlare né usare il microfono. Scrivi un comando e il personaggio selezionato potrà eseguirlo con animazioni 3D, quando il motore avatar sarà collegato.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:7px"><span class="pill">«Girati»</span><span class="pill">«Siediti»</span><span class="pill">«Alzati»</span><span class="pill">«Balla»</span><span class="pill">«Sorridi»</span><span class="pill">«Cambia outfit»</span></div>
+ <p class="notice" style="margin:12px 0 0">Anteprima della funzione: i comandi e le animazioni reali non sono ancora attivi in questa versione. I cambi d'abito manterranno il personaggio coperto.</p>
+</div>
+<p class="notice">Personaggi immaginari generati/interpretati da AI. Le conversazioni vocali richiedono microfono e connessione internet.</p>
 </section>
 <section id="profile" class="view"><button class="back" id="backHome">← Tutti i personaggi</button><div class="profile"><div class="profile-img"><img id="pImg" alt="Avatar"></div><div class="profile-body"><div class="eyebrow" id="pTag">PERSONAGGIO AI</div><h2 id="pName"></h2><div class="muted" id="pDesc"></div><div class="meta"><span id="pMood"></span><span>✦ AI character</span></div><div class="actions"><button class="btn" id="chatBtn">Inizia a chattare</button><button class="btn secondary" id="voiceBtn">☎ Voce</button></div></div></div></section>
 <section id="chat" class="view"><button class="back" id="backProfile">← Profilo</button><div class="section"><div><h2 id="chatName">Chat</h2><small id="chatStatus">Personaggio virtuale</small></div><span class="pill">AI ROLEPLAY</span></div><div class="chatbox" id="messages"></div><div class="composer"><input id="message" placeholder="Scrivi un messaggio..." autocomplete="off"><button id="send">Invia</button></div><div class="actions"><button class="btn secondary" id="voiceStart">🎙 Avvia conversazione vocale</button><button class="btn secondary" id="voiceStop">Termina</button></div><p class="notice" id="voiceNote">La voce usa l'agente vocale collegato. Al primo avvio consenti l'accesso al microfono.</p></section>
