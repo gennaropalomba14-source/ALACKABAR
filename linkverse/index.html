@@ -106,7 +106,7 @@ A10:["Dance Groove","Dance Side Step","Dance Point","Dance Bounce","Dance Twist"
 A11:["Jump Down","Forward Roll","Landing Roll","Run Slide","Dive Forward","Sneak Walk","Limp Walk","Injured Idle","Stagger Back","Hit Head","Lying Hurt","Get Up From Belly","Death Collapse","Death Spin","Death Blast Back","Zombie Walk","Zombie Idle","Zombie Attack","Hands Up","Surrender"]};
 const motionGroupByName={};for(const [g,names] of Object.entries(motionNames))for(const n of names)motionGroupByName[n.toLowerCase()]=g;
 const loopingMotions=new Set(["idle","breathing idle","look around","weight shift","arms crossed","hands on hips","bored","tired","nervous","phone idle","sitting idle","sitting talk","sleeping","kneeling idle","carry idle","carry walk","eat","fight idle","sword idle","pistol idle","pistol aim","rifle idle","rifle aim","bow draw","push up","sit up","plank","jumping jacks","swim","jump rope","dance groove","dance side step","dance point","dance bounce","dance twist","dance sway","dance shuffle","cheer","angry","sad","scared","sneak walk","limp walk","injured idle","lying hurt","zombie walk","zombie idle","hands up"]);
-let threeEngine=null,avatarModel=null,avatarResize=null,textSession=null,textSessionCharacter=null;
+let textSession=null,textSessionCharacter=null;
 async function openVideoCall(){
  $("callName").textContent=selected.name+" · Videochiamata AI";$("callMessages").innerHTML="";show("call");
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
