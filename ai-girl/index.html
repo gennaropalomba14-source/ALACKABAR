@@ -17,7 +17,38 @@ let session=null;let gestureTimer=null;function gesture(name){portrait.classList
 start.addEventListener("click",async()=>{
  start.disabled=true;status.textContent="Connessione e richiesta microfono…";
  try{
-  session=await Conversation.startSession({agentId,onModeChange:(mode)=>{const speaking=mode==="speaking";portrait.classList.toggle("speaking",speaking);portrait.classList.toggle("listening",mode==="listening");status.textContent=speaking?"Sta parlando…":mode==="listening"?"Ti sto ascoltando…":"Connessa";},onUserTranscript:(t)=>{const q=(t?.text||t?.message||"").toLowerCase();if(/sorrid|sorriso/.test(q))gesture("gesture-smile");else if(/annuis|fai sì|fai si|cenno/.test(q))gesture("gesture-nod");else if(/sinistra|a sinistra/.test(q))gesture("gesture-left");else if(/destra|a destra/.test(q))gesture("gesture-right");},onError:(e)=>{status.textContent="Errore: "+(e?.message||"connessione");}});
+  session=await Conversation.startSession({agentId,clientTools:{
+  search_web:async({query})=>{
+   const q=String(query||"").trim().slice(0,240);
+   if(!q)return {error:"Domanda di ricerca vuota."};
+   const searchWiki=async(lang)=>{
+    const base="https://"+lang+".wikipedia.org/w/api.php?";
+    const params=new URLSearchParams({action:"query",list:"search",srsearch:q,format:"json",origin:"*",srlimit:"4"});
+    const res=await fetch(base+params.toString(),{headers:{"Accept":"application/json"}});
+    if(!res.ok)throw new Error("Ricerca non disponibile ("+res.status+")");
+    const data=await res.json();
+    const pages=(data?.query?.search||[]).slice(0,4);
+    if(!pages.length)return [];
+    const titles=pages.map(p=>p.title);
+    const ep=new URLSearchParams({action:"query",prop:"extracts",exintro:"1",explaintext:"1",exchars:"1200",titles:titles.join("|"),format:"json",origin:"*"});
+    const er=await fetch(base+ep.toString(),{headers:{"Accept":"application/json"}});
+    if(!er.ok)throw new Error("Estratti non disponibili");
+    const ed=await er.json();
+    const byTitle=ed?.query?.pages||{};
+    return pages.map(p=>{
+     const page=Object.values(byTitle).find(x=>x.title===p.title);
+     return {title:p.title,extract:(page?.extract||p.snippet||"").replace(/<[^>]*>/g,"").slice(0,1200),url:"https://"+lang+".wikipedia.org/wiki/"+encodeURIComponent(p.title.replace(/ /g,"_"))};
+    });
+   };
+   try{
+    const [it,en]=await Promise.allSettled([searchWiki("it"),searchWiki("en")]);
+    const results=[...(it.status==="fulfilled"?it.value:[]),...(en.status==="fulfilled"?en.value:[])];
+    const unique=results.filter((v,i,a)=>a.findIndex(x=>x.title.toLowerCase()===v.title.toLowerCase())===i).slice(0,6);
+    if(!unique.length)return {query:q,error:"Non ho trovato risultati nelle fonti enciclopediche online. Prova a riformulare la ricerca."};
+    return {query:q,source:"Wikipedia (ricerca online; non è un motore di notizie in tempo reale)",results:unique};
+   }catch(e){return {query:q,error:"Ricerca online non riuscita: "+(e?.message||"errore di rete")};}
+  }
+ },onModeChange:(mode)=>{const speaking=mode==="speaking";portrait.classList.toggle("speaking",speaking);portrait.classList.toggle("listening",mode==="listening");status.textContent=speaking?"Sta parlando…":mode==="listening"?"Ti sto ascoltando…":"Connessa";},onUserTranscript:(t)=>{const q=(t?.text||t?.message||"").toLowerCase();if(/sorrid|sorriso/.test(q))gesture("gesture-smile");else if(/annuis|fai sì|fai si|cenno/.test(q))gesture("gesture-nod");else if(/sinistra|a sinistra/.test(q))gesture("gesture-left");else if(/destra|a destra/.test(q))gesture("gesture-right");},onError:(e)=>{status.textContent="Errore: "+(e?.message||"connessione");}});
   stop.disabled=false;status.textContent="Connessa. Puoi parlare.";
  }catch(e){status.textContent="Non riesco ad avviare il microfono: "+(e?.message||"controlla permessi e connessione");start.disabled=false;}
 });
