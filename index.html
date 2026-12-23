@@ -16,33 +16,39 @@
 </header>
 
 <section class="hero">
-  <div class="eyebrow">IL TUO MONDO MULTIPLAYER</div>
-  <h1>Pronto a<br><span>giocare?</span></h1>
-  <p>Entra, trova i tuoi amici e divertiti!</p>
-  <button onclick="createRoom()">＋ CREA STANZA</button>
-  <button class="secondary" onclick="joinRoom()">ENTRA CON CODICE</button>
+  <div class="hero-glow"></div>
+  <div class="eyebrow">✨ IL TUO MONDO, LE TUE REGOLE</div>
+  <h1>La festa<br>inizia <span>qui.</span></h1>
+  <p>Entra in una stanza, raduna gli amici e scegli la prossima sfida.</p>
+  <div class="hero-actions">
+    <button onclick="createRoom()">＋ CREA STANZA</button>
+    <button class="secondary" onclick="joinRoom()">HO UN CODICE</button>
+  </div>
+  <div class="hero-foot"><span>🟢 Stanze online</span><span>🎮 8 giochi da provare</span></div>
 </section>
 
-<h2>🎮 Giochi popolari</h2>
+<div class="section-heading"><div><small>SCOPRI E GIOCA</small><h2>Giochi per tutti</h2></div><span class="heading-spark">✦</span></div>
+<div class="game-filters"><span class="filter active">🔥 Popolari</span><span class="filter">👥 Con amici</span><span class="filter">🎨 Creativi</span></div>
 <div class="games">
   <article onclick="openGame('Who’s the Spy')">🕵️<b>Who's the Spy</b><small>Scopri chi mente</small></article>
-  <article onclick="openGame('Guess My Drawing')">🎨<b>Guess My Drawing</b><small>Disegna e indovina</small></article>
+  <article class="game-draw" onclick="openGame('Guess My Drawing')"><span class="game-art">🎨</span><b>Disegna & Indovina</b><small>Disegna, muoviti e fai indovinare!</small><em>CREATIVITÀ</em></article>
   <article onclick="openGame('Ludo')">🎲<b>Ludo</b><small>Gioca con gli amici</small></article>
   <article onclick="openGame('Space Werewolf')">🐺<b>Space Werewolf</b><small>Scopri il traditore</small></article>
   <article onclick="openGame('Bingo')">🎯<b>Bingo</b><small>Prova la fortuna</small></article>
   <article onclick="openGame('Mic Grab')">🎤<b>Mic Grab</b><small>La sfida musicale</small></article>
   <article onclick="openGame('Jackaroo')">🃏<b>Jackaroo</b><small>Strategia e squadra</small></article>
-  <article onclick="openGame('Hide & Seek')">🙈<b>Hide & Seek</b><small>Trova gli amici</small></article>
+  <article class="game-hide" onclick="openGame('Hide & Seek')"><span class="game-art">🙈</span><b>Nascondino</b><small>Nasconditi e trova gli amici</small><em>NUOVO</em></article>
 </div>
 
 <section class="social">
-  <h2>👥 Gioca insieme</h2>
+  <div class="social-orb">💜</div>
+  <h2>👥 La tua squadra ti aspetta</h2>
   <p>Crea una stanza privata e invita gli amici con un codice.</p>
   <button onclick="createRoom()">CREA LA TUA STANZA</button>
 </section>
 
 <nav>
-  <button onclick="notify('Home')">⌂<small>Home</small></button>
+  <button class="nav-active" onclick="notify('Home')">⌂<small>Home</small></button>
   <button onclick="notify('Stanze in arrivo')">♧<small>Stanze</small></button>
   <button onclick="notify('Amici in arrivo')">♙<small>Amici</small></button>
   <button onclick="notify('Profilo in arrivo')">☻<small>Profilo</small></button>
