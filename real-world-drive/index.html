@@ -32,7 +32,7 @@ nav{height:67px;flex-shrink:0;display:grid;grid-template-columns:repeat(5,1fr);b
 </head>
 <body>
 <div id="app">
-<header><div class="brand">REAL <b>DRIVE</b> WORLD</div><div class="status" id="netStatus">● PRONTO</div></header>
+<header><div class="brand">REAL <b>DRIVE</b> WORLD</div><div style="display:flex;align-items:center;gap:10px"><button id="installBtn" class="hidden" style="padding:7px 10px;font-size:10px">⬇ INSTALLA</button><div class="status" id="netStatus">● PRONTO</div></div></header>
 <main id="screen">
 <section id="home" class="view active">
  <div class="hero"><div class="eyebrow">GLOBAL OPEN WORLD · DRIVING SIMULATOR</div><h1>DRIVE THE<br><span>REAL WORLD.</span></h1><p>Un solo pianeta. Strade reali. Cento auto da collezionare. Scegli una destinazione e mettiti al volante.</p><div class="heroBtns"><button class="primary" onclick="showView('mapView')">🌍 ESPLORA IL MONDO</button><button onclick="showView('driveView')">🏎️ GUIDA ORA</button></div></div>
@@ -73,7 +73,7 @@ nav{height:67px;flex-shrink:0;display:grid;grid-template-columns:repeat(5,1fr);b
 <script>
 const SUPABASE_URL="https://xelzlvbubdijzvqfsxmz.supabase.co";
 const SUPABASE_KEY="sb_publishable_eBIZJyiVU34Fe8xAcgBveg_l2Kuqq8i";
-let sb=null,channel=null,roomCode="",playerId="p-"+Math.random().toString(36).slice(2,10),remotePlayers={};
+let installPrompt=null;const installBtn=document.getElementById("installBtn");window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;installBtn?.classList.remove("hidden")});installBtn?.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.classList.add("hidden")});window.addEventListener("appinstalled",()=>installBtn?.classList.add("hidden"));\nlet sb=null,channel=null,roomCode="",playerId="p-"+Math.random().toString(36).slice(2,10),remotePlayers={};
 try{if(window.supabase?.createClient)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){console.warn(e)}
 const cars=[
 ["Ferrari 488 GTB","Ferrari"],["Ferrari F8 Tributo","Ferrari"],["Ferrari SF90 Stradale","Ferrari"],["Ferrari 296 GTB","Ferrari"],["Ferrari Roma","Ferrari"],["Ferrari 812 Superfast","Ferrari"],["Lamborghini Huracán","Lamborghini"],["Lamborghini Aventador","Lamborghini"],["Lamborghini Revuelto","Lamborghini"],["Lamborghini Urus","Lamborghini"],
