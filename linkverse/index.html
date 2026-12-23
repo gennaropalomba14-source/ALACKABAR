@@ -37,10 +37,10 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;justify-conten
 <div class="section"><h2>Videochiamata interattiva</h2><small>Controllo tramite testo</small></div>
 <div style="padding:16px;border:1px solid #39304c;border-radius:20px;background:linear-gradient(130deg,#21172f,#141b2c);">
  <div class="eyebrow">TU SCRIVI · IL PERSONAGGIO ESEGUE</div>
- <h3 style="margin:8px 0;font-size:18px">Una scena AI, comandata da te.</h3>
+ <h3 style="margin:8px 0;font-size:18px">Una persona 3D realistica, comandata da te.</h3>
  <p class="muted" style="margin:0 0 12px">Apri la Videochiamata 3D dal profilo: scrivi un comando e l’avatar esegue davvero il movimento, senza microfono.</p>
  <div style="display:flex;flex-wrap:wrap;gap:7px"><span class="pill">«Girati»</span><span class="pill">«Siediti»</span><span class="pill">«Alzati»</span><span class="pill">«Balla»</span><span class="pill">«Sorridi»</span><span class="pill">«Cambia outfit»</span></div>
- <p class="notice" style="margin:12px 0 0">Il motore AI interpreta i tuoi messaggi e, quando riconosce un movimento supportato, comanda direttamente l’avatar 3D. I cambi d'abito manterranno il personaggio coperto.</p>
+ <p class="notice" style="margin:12px 0 0">Il motore AI interpreta le tue istruzioni e sceglie tra oltre 140 animazioni 3D compatibili, anche combinandole in sequenza. I cambi d'abito manterranno il personaggio coperto.</p>
 </div>
 <p class="notice">Personaggi immaginari generati/interpretati da AI. Le conversazioni vocali richiedono microfono e connessione internet.</p>
 </section>
@@ -51,11 +51,11 @@ nav{position:fixed;bottom:0;left:0;right:0;z-index:7;display:flex;justify-conten
 <div class="call-stage"><canvas id="avatar3d"></canvas><div class="call-hud"><span id="avatarState">In attesa di un comando</span><span id="avatarLabel">LINKVERSE 3D</span></div></div>
 <div class="call-messages" id="callMessages"></div><div class="command-row"><input id="avatarCommand" placeholder="Scrivi: girati, siediti, balla..." autocomplete="off"><button id="runAvatarCommand">Esegui</button></div>
 <div class="command-chips"><button data-command="Alzati">Alzati</button><button data-command="Siediti">Siediti</button><button data-command="Girati">Girati</button><button data-command="Balla">Balla</button><button data-command="Sorridi">Sorridi</button><button data-command="Saluta">Saluta</button><button data-command="Cambia outfit">Cambia outfit</button></div>
-<p class="notice">Questa scena usa un avatar 3D procedurale e animazioni reali eseguite nel browser. Trascina sul personaggio per ruotare la visuale. I personaggi della galleria sono rappresentati da un avatar 3D stilizzato.</p>
+<p class="notice">Personaggi umani 3D realistici con volto, capelli, vestiti, espressioni e animazioni. Trascina per ruotare la visuale. Gli avatar sono modelli predefiniti associati alla personalità scelta, non copie esatte delle foto di copertina.</p>
 </section>
 <section id="chat" class="view"><button class="back" id="backProfile">← Profilo</button><div class="section"><div><h2 id="chatName">Chat</h2><small id="chatStatus">Personaggio virtuale</small></div><span class="pill">AI ROLEPLAY</span></div><div class="chatbox" id="messages"></div><div class="composer"><input id="message" placeholder="Scrivi un messaggio..." autocomplete="off"><button id="send">Invia</button></div><div class="actions"><button class="btn secondary" id="voiceStart">🎙 Avvia conversazione vocale</button><button class="btn secondary" id="voiceStop">Termina</button></div><p class="notice" id="voiceNote">La voce usa l'agente vocale collegato. Al primo avvio consenti l'accesso al microfono.</p></section>
 <section id="create" class="view"><div class="section"><h2>Crea un personaggio</h2></div><div class="profile-body"><label>Nome</label><input id="newName" placeholder="Es. Alex" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:12px;background:#171725;border:1px solid #343449;color:white"><label>Personalità e storia</label><textarea id="newDesc" placeholder="Descrivi carattere, storia e modo di parlare..." style="width:100%;height:110px;margin:8px 0 14px;padding:13px;border-radius:12px;background:#171725;border:1px solid #343449;color:white;font:inherit"></textarea><label>Categoria</label><select id="newCat" style="width:100%;margin:8px 0 14px;padding:13px;border-radius:12px;background:#171725;border:1px solid #343449;color:white"><option>Amicizia</option><option>Romantico</option><option>Fantasy</option><option>Avventura</option></select><button class="btn" id="createBtn">Crea personaggio</button><p class="notice">Questa prima versione salva i personaggi sul dispositivo. La sincronizzazione tra dispositivi e la generazione AI personalizzata saranno aggiunte successivamente.</p></div></section>
-<section id="me" class="view"><div class="hero"><div class="eyebrow">IL TUO SPAZIO</div><h1>Il tuo Linkverse</h1><p>Le tue chat e i personaggi che hai creato, in un unico posto.</p></div><div class="section"><h2>Informazioni</h2></div><p class="muted">LINKVERSE AI collega i personaggi a un agente conversazionale reale tramite ElevenLabs. Chat testuale e comandi per l’avatar usano il modello AI configurato nell’agente.</p></section>
+<section id="me" class="view"><div class="hero"><div class="eyebrow">IL TUO SPAZIO</div><h1>Il tuo Linkverse</h1><p>Le tue chat e i personaggi che hai creato, in un unico posto.</p></div><div class="section"><h2>Informazioni</h2></div><p class="muted">LINKVERSE AI collega i personaggi a un agente conversazionale tramite ElevenLabs e usa avatar umani 3D riggati. Crediti modelli: Microsoft Rocketbox / Avatar Studio (MIT); libreria animazioni Vinish.dev (CC BY 4.0).</p></section>
 </main>
 <nav><button class="active" data-view="home"><b>⌂</b>Scopri</button><button data-view="create"><b>＋</b>Crea</button><button data-view="me"><b>♡</b>Profilo</button></nav>
 <script type="module">
@@ -88,111 +88,115 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
 let threeEngine=null, avatarMotion=null, avatarModel=null, avatarResize=null;
+
+const avatarCatalog={luna:"olivia_smart",alex:"ryan_smart",aria:"mei_casual",noah:"noah_smart",maya:"emma_casual",kai:"kenji_formal"};
+const avatarCache=new Map(),motionCache=new Map();
+const motionGroups={A1:"a1-locomotion.glb",A2:"a2-idles.glb",A3:"a3-gestures.glb",A4:"a4-jumps.glb",A5:"a5-sitting.glb",A6:"a6-actions.glb",A7:"a7-unarmed-combat.glb",A8:"a8-weapon-combat.glb",A9:"a9-sports-fitness.glb",A10:"a10-dance-emotions.glb",A11:"a11-action-death.glb"};
+const motionNames={
+A1:["Walk","Slow Walk","Brisk Walk","Jog","Run","Sprint","Walk Backward","Strafe Left","Strafe Right","Crouch Walk","Turn Left 90","Turn Right 90","Turn 180","Walk Start","Walk Stop"],
+A2:["Idle","Breathing Idle","Look Around","Weight Shift","Arms Crossed","Hands On Hips","Bored","Tired","Nervous","Phone Idle"],
+A3:["Wave","Point","Nod","Shake Head","Shrug","Clap","Beckon","Talking 1","Talking 2","Talking 3","Thumbs Up","Salute","Bow"],
+A4:["Jump In Place","Running Jump","Fall Loop","Land","Ladder Climb Up","Ladder Climb Down","Climb Ledge","Vault","Crawl","Army Crawl"],
+A5:["Sit Down","Sitting Idle","Sitting Talk","Typing","Stand Up","Sitting On Ground","Lie Down","Sleeping","Get Up","Kneel Down","Kneeling Idle"],
+A6:["Pick Up","Put Down","Carry Idle","Carry Walk","Push","Pull","Open Door","Press Button","Throw","Drink","Eat","Phone Call"],
+A7:["Fight Idle","Punch","Punch Combo","Front Kick","Roundhouse Kick","Block","Dodge","Hit Front","Hit Back","Knock Down","Death Backward","Death Forward"],
+A8:["Sword Idle","Sword Slash","Sword Thrust","Sword Block","Pistol Idle","Pistol Aim","Pistol Shoot","Pistol Reload","Rifle Idle","Rifle Aim","Rifle Shoot","Rifle Reload","Bow Draw","Bow Shoot"],
+A9:["Push Up","Sit Up","Squat","Lunge","Plank","Jumping Jacks","Stretch","Kick Ball","Basketball Shot","Swim","Jump Rope"],
+A10:["Dance Groove","Dance Side Step","Dance Point","Dance Bounce","Dance Twist","Dance Sway","Dance Shuffle","Cheer","Celebrate","Angry","Sad","Scared","Laugh","Victory","Defeat"],
+A11:["Jump Down","Forward Roll","Landing Roll","Run Slide","Dive Forward","Sneak Walk","Limp Walk","Injured Idle","Stagger Back","Hit Head","Lying Hurt","Get Up From Belly","Death Collapse","Death Spin","Death Blast Back","Zombie Walk","Zombie Idle","Zombie Attack","Hands Up","Surrender"]};
+const motionGroupByName={};for(const [g,names] of Object.entries(motionNames))for(const n of names)motionGroupByName[n.toLowerCase()]=g;
+const loopingMotions=new Set(["idle","breathing idle","look around","weight shift","arms crossed","hands on hips","bored","tired","nervous","phone idle","sitting idle","sitting talk","sleeping","kneeling idle","carry idle","carry walk","eat","fight idle","sword idle","pistol idle","pistol aim","rifle idle","rifle aim","bow draw","push up","sit up","plank","jumping jacks","swim","jump rope","dance groove","dance side step","dance point","dance bounce","dance twist","dance sway","dance shuffle","cheer","angry","sad","scared","sneak walk","limp walk","injured idle","lying hurt","zombie walk","zombie idle","hands up"]);
+let threeEngine=null,avatarModel=null,avatarResize=null,textSession=null,textSessionCharacter=null;
 async function openVideoCall(){
- $("callName").textContent=selected.name+" · Videochiamata";
- show("call");
+ $("callName").textContent=selected.name+" · Videochiamata AI";$("callMessages").innerHTML="";show("call");
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
- try{await initAvatar3D();$("avatarState").textContent="Avatar pronto · "+selected.name;}
- catch(e){$("avatarState").textContent="Errore motore 3D";console.error(e);}
+ try{await initAvatar3D();$("avatarState").textContent="Personaggio pronto · "+selected.name;await ensureTextAI();}
+ catch(e){$("avatarState").textContent="Errore avatar/AI";addCallBubble("Non riesco a caricare il personaggio: "+(e?.message||"controlla la connessione"),"bot");console.error(e);}
 }
 async function initAvatar3D(){
  const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
- const canvas=$("avatar3d"), stage=canvas.parentElement;
- if(threeEngine){return;}
+ const {GLTFLoader}=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
+ const canvas=$("avatar3d"),stage=canvas.parentElement;
+ if(threeEngine){await loadSelectedHuman(THREE);return;}
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x121020);
- scene.fog=new THREE.Fog(0x121020,8,18);
- const camera=new THREE.PerspectiveCamera(35,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,2.1,7.8);camera.lookAt(0,1.35,0);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- scene.add(new THREE.HemisphereLight(0xb9c8ff,0x38213e,2));
- const key=new THREE.DirectionalLight(0xffd5ec,3);key.position.set(3,6,5);key.castShadow=true;scene.add(key);
- const rim=new THREE.PointLight(0x8e7bff,18,12);rim.position.set(-3,2,1);scene.add(rim);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(4,64),new THREE.MeshStandardMaterial({color:0x171629,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.012,8,80),new THREE.MeshBasicMaterial({color:0xa77bff}));ring.rotation.x=Math.PI/2;ring.position.y=.015;scene.add(ring);
- const mat=(color,rough=.7)=>new THREE.MeshStandardMaterial({color,roughness:rough});
- const skin=mat(0xe4ad91), outfit=mat(0x8c65d9), dark=mat(0x29233d), hair=mat(0x34243c), white=mat(0xf5eafa);
- const root=new THREE.Group();scene.add(root);
- function ball(parent,name,pos,scale,material){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
- function limb(parent,name,top,bottom,radius,material){const len=new THREE.Vector3(...bottom).distanceTo(new THREE.Vector3(...top));const g=new THREE.Group();g.name=name;g.position.set(...top);parent.add(g);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.78,radius,len,16),material);mesh.position.y=-len/2;mesh.castShadow=true;g.add(mesh);ball(g,name+" joint",[0,-len,0],[radius,radius,radius],material);return g;}
- const hips=new THREE.Group();hips.position.y=1.02;root.add(hips);
- ball(hips,"pelvis",[0,0,0],[.34,.24,.22],outfit);
- const torso=ball(hips,"torso",[0,.48,0],[.43,.57,.25],outfit);
- ball(hips,"neck",[0,.98,0],[.13,.18,.13],skin);
- const head= new THREE.Group();head.position.set(0,1.27,0);hips.add(head);
- ball(head,"face",[0,.18,0],[.31,.39,.29],skin);
- ball(head,"hair cap",[0,.42,-.035],[.33,.22,.3],hair);
- ball(head,"fringe",[-.12,.34,.22],[.18,.13,.12],hair);
- for(const x of [-.115,.115]){ball(head,"eye",[x,.2,.26],[.035,.045,.018],dark);ball(head,"eye shine",[x-.008,.215,.278],[.012,.014,.008],white);}
- const mouth=ball(head,"mouth",[0,.055,.282],[.075,.012,.012],dark);
- const shoulderL=new THREE.Group(),shoulderR=new THREE.Group();shoulderL.position.set(-.43,.84,0);shoulderR.position.set(.43,.84,0);hips.add(shoulderL,shoulderR);
- ball(shoulderL,"shoulder", [0,0,0],[.15,.15,.15],skin);ball(shoulderR,"shoulder",[0,0,0],[.15,.15,.15],skin);
- const armL=new THREE.Group(),armR=new THREE.Group();shoulderL.add(armL);shoulderR.add(armR);
- const upperL=new THREE.Mesh(new THREE.CylinderGeometry(.095,.12,.43,16),outfit);upperL.position.y=-.25;upperL.castShadow=true;armL.add(upperL);
- const foreL=new THREE.Group();foreL.position.y=-.48;armL.add(foreL);const foreMeshL=new THREE.Mesh(new THREE.CylinderGeometry(.065,.085,.4,16),skin);foreMeshL.position.y=-.2;foreMeshL.castShadow=true;foreL.add(foreMeshL);ball(foreL,"hand",[0,-.42,0],[.09,.1,.09],skin);
- const upperR=upperL.clone();upperR.position.y=-.25;armR.add(upperR);const foreR=new THREE.Group();foreR.position.y=-.48;armR.add(foreR);const foreMeshR=foreMeshL.clone();foreMeshR.position.y=-.2;foreR.add(foreMeshR);ball(foreR,"hand",[0,-.42,0],[.09,.1,.09],skin);
- const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(-.19,-.12,0);legR.position.set(.19,-.12,0);hips.add(legL,legR);
- function makeLeg(g){const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.48,16),dark);thigh.position.y=-.25;thigh.castShadow=true;g.add(thigh);const knee=new THREE.Group();knee.position.y=-.49;g.add(knee);ball(knee,"knee",[0,0,0],[.12,.12,.12],dark);const shin=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.48,16),dark);shin.position.y=-.25;shin.castShadow=true;knee.add(shin);const foot=ball(knee,"shoe",[0,-.5,.1],[.13,.08,.23],white);return {thigh,knee,foot};}
- const lLeg=makeLeg(legL),rLeg=makeLeg(legR);
- const badge=ball(hips,"outfit detail",[0,.57,.245],[.07,.07,.025],white);
- const state={mode:"idle",start:performance.now(),duration:0,turnStart:root.rotation.y,turnTarget:0,outfit:0};
- avatarModel={root,hips,head,shoulderL,shoulderR,armL,armR,foreL,foreR,legL,legR,lLeg,rLeg,mouth,outfit,skin,ring,state,THREE};
- threeEngine={THREE,scene,camera,renderer,stage};
- let dragging=false,lastX=0;canvas.onpointerdown=e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!dragging)return;root.rotation.y+=(e.clientX-lastX)*.009;lastX=e.clientX;};canvas.onpointerup=()=>dragging=false;canvas.onpointercancel=()=>dragging=false;
- const resize=()=>{if(!threeEngine)return;const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,2));};if(avatarResize)window.removeEventListener("resize",avatarResize);avatarResize=resize;window.addEventListener("resize",resize);
- if(threeEngine.loop)cancelAnimationFrame(threeEngine.loop);
- function frame(now){if(!threeEngine)return;const t=now*.001,m=avatarModel,st=m.state;
-  const phase=(now-st.start)/1000;
-  m.ring.rotation.z=t*.22;
-  m.root.position.y=0;m.root.rotation.z=0;
-  m.hips.position.y=st.mode==="sit"? .72:1.02;
-  m.legL.rotation.x=st.mode==="sit"?-1.28:0;m.legR.rotation.x=st.mode==="sit"?-1.28:0;
-  m.lLeg.knee.rotation.x=st.mode==="sit"?1.15:0;m.rLeg.knee.rotation.x=st.mode==="sit"?1.15:0;
-  m.shoulderL.rotation.z=0;m.shoulderR.rotation.z=0;m.armL.rotation.x=0;m.armR.rotation.x=0;m.foreL.rotation.x=0;m.foreR.rotation.x=0;
-  if(st.mode==="dance"){m.root.position.y=Math.abs(Math.sin(t*7))*.16;m.root.rotation.z=Math.sin(t*7)*.09;m.shoulderL.rotation.z=-.9-Math.sin(t*8)*.35;m.shoulderR.rotation.z=.9+Math.sin(t*8+1)*.35;m.armL.rotation.x=-.5;m.armR.rotation.x=-.5;m.legL.rotation.x=Math.sin(t*7)*.5;m.legR.rotation.x=-Math.sin(t*7)*.5;}
-  if(st.mode==="wave"){m.shoulderR.rotation.z=2.5;m.foreR.rotation.z=Math.sin(t*9)*.7;}
-  if(st.mode==="smile"){m.mouth.scale.y=.045;}
-  else m.mouth.scale.y=.012;
-  if(st.mode==="turn"){const p=Math.min(1,phase/1.1);m.root.rotation.y=st.turnStart+(st.turnTarget-st.turnStart)*(p*p*(3-2*p));if(p>=1)st.mode="idle";}
-  if(st.mode==="dance"&&phase>5)st.mode="idle";
-  if(st.mode==="wave"&&phase>2.3)st.mode="idle";
-  if(st.mode==="smile"&&phase>2.5)st.mode="idle";
-  if(st.mode==="sit"||st.mode==="idle"){m.root.position.y=Math.sin(t*1.6)*.018;m.head.rotation.z=Math.sin(t*1.1)*.025;}
-  threeEngine.renderer.render(threeEngine.scene,threeEngine.camera);threeEngine.loop=requestAnimationFrame(frame);
- }
+ const camera=new THREE.PerspectiveCamera(32,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,1.35,4.6);camera.lookAt(0,.92,0);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(stage.clientWidth,stage.clientHeight,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+ scene.add(new THREE.HemisphereLight(0xdce5ff,0x443044,2.1));
+ const key=new THREE.DirectionalLight(0xffe6d9,2.5);key.position.set(2.5,5,4);key.castShadow=true;scene.add(key);
+ const rim=new THREE.DirectionalLight(0x9d8aff,1.4);rim.position.set(-3,2,-3);scene.add(rim);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(3,64),new THREE.MeshStandardMaterial({color:0x171629,roughness:.82}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;floor.receiveShadow=true;scene.add(floor);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.78,.009,8,80),new THREE.MeshBasicMaterial({color:0x9c7cff}));ring.rotation.x=Math.PI/2;ring.position.y=.006;scene.add(ring);
+ threeEngine={THREE,GLTFLoader,scene,camera,renderer,stage,ring,loader:new GLTFLoader(),mixer:null,actions:{},activeAction:null,model:null,clock:new THREE.Clock(),loop:0};
+ let dragging=false,lastX=0;canvas.onpointerdown=e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(!dragging||!avatarModel)return;avatarModel.root.rotation.y+=(e.clientX-lastX)*.008;lastX=e.clientX;};canvas.onpointerup=()=>dragging=false;canvas.onpointercancel=()=>dragging=false;
+ const resize=()=>{if(!threeEngine)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));};
+ if(avatarResize)window.removeEventListener("resize",avatarResize);avatarResize=resize;window.addEventListener("resize",resize);
+ await loadSelectedHuman(THREE);
+ const frame=()=>{if(!threeEngine)return;const dt=Math.min(threeEngine.clock.getDelta(),.05);if(threeEngine.mixer)threeEngine.mixer.update(dt);threeEngine.ring.rotation.z+=dt*.18;renderer.render(scene,camera);threeEngine.loop=requestAnimationFrame(frame);};
  threeEngine.loop=requestAnimationFrame(frame);
 }
-function runAvatarCommand(raw){
- const q=raw.toLowerCase().trim();if(!q)return;
- if(!avatarModel){$("avatarState").textContent="Caricamento avatar 3D…";return;}
- const m=avatarModel,st=m.state,now=performance.now();st.start=now;
- if(/siediti|seduto|seduta/.test(q)){st.mode="sit";$("avatarState").textContent="Si è seduto/a";}
- else if(/alzati|in piedi|in piedi/.test(q)){st.mode="idle";$("avatarState").textContent="Si è alzato/a";}
- else if(/gira|voltati|gir(a|ati)|volta/.test(q)){st.mode="turn";st.turnStart=m.root.rotation.y;st.turnTarget=st.turnStart+Math.PI;$("avatarState").textContent="Si gira";}
- else if(/balla|danza|ballare/.test(q)){st.mode="dance";$("avatarState").textContent="Sta ballando";}
- else if(/sorridi|sorriso|sorridere/.test(q)){st.mode="smile";$("avatarState").textContent="Sorride";}
- else if(/saluta|ciao con la mano|fai ciao/.test(q)){st.mode="wave";$("avatarState").textContent="Ti saluta";}
- else if(/outfit|vestit|cambiati|cambia abito/.test(q)){st.outfit++;const colors=[0x8c65d9,0x246e91,0x9b496e,0x3c826b,0xb27636];m.outfit.color.setHex(colors[st.outfit%colors.length]);$("avatarState").textContent="Outfit cambiato";}
- else if(/fermo|stop|basta/.test(q)){st.mode="idle";$("avatarState").textContent="In posizione neutra";}
- else {$("avatarState").textContent="Comando non riconosciuto · prova i pulsanti rapidi";return;}
+async function loadSelectedHuman(THREE){
+ const c=threeEngine,modelId=selected.avatarId||avatarCatalog[selected.id]||"sophia_formal";
+ if(avatarModel?.modelId===modelId)return;
+ $("avatarState").textContent="Caricamento avatar umano realistico…";
+ let gltf=avatarCache.get(modelId);
+ if(!gltf){const url="https://raw.githubusercontent.com/memoriesrohit/avatar-studio/main/models/"+modelId+".glb";gltf=await c.loader.loadAsync(url);avatarCache.set(modelId,gltf);}
+ if(c.model)c.scene.remove(c.model);
+ const root=gltf.scene;root.position.set(0,0,0);root.rotation.set(0,0,0);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material)o.material.side=THREE.DoubleSide;}});
+ const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());root.scale.setScalar(1.78/Math.max(size.y,.01));
+ const scaledBox=new THREE.Box3().setFromObject(root);root.position.y=-scaledBox.min.y;c.scene.add(root);
+ c.model=root;c.mixer=new THREE.AnimationMixer(root);c.actions={};for(const clip of gltf.animations)c.actions[clip.name]=c.mixer.clipAction(clip);
+ avatarModel={root,modelId,clips:gltf.animations};c.activeAction=null;playNativeMove("Idle");
 }
-$("runAvatarCommand").onclick=()=>{const v=$("avatarCommand").value;$("avatarCommand").value="";runAvatarCommand(v);};
-$("avatarCommand").addEventListener("keydown",e=>{if(e.key==="Enter")$("runAvatarCommand").click();});
-document.querySelectorAll("[data-command]").forEach(b=>b.onclick=()=>runAvatarCommand(b.dataset.command));
-
-
-let textSession=null,textSessionCharacter=null;
+function playNativeMove(name){
+ const c=threeEngine,action=c?.actions?.[name];if(!action)return false;
+ const loop=loopingMotions.has(name.toLowerCase());
+ if(c.activeAction&&c.activeAction!==action)action.reset().crossFadeFrom(c.activeAction,.28,true);else action.reset();
+ action.setLoop(loop?c.THREE.LoopRepeat:c.THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();c.activeAction=action;
+ if(!loop)c.mixer.addEventListener("finished",function done(e){if(e.action!==action)return;c.mixer.removeEventListener("finished",done);playNativeMove("Idle");});
+ return true;
+}
+async function playMotion(name){
+ const c=threeEngine;if(!c?.model||!avatarModel)return false;
+ const group=motionGroupByName[String(name).toLowerCase()];if(!group)return playNativeMove(name);
+ let gltf=motionCache.get(group);
+ if(!gltf){$("avatarState").textContent="Carico animazione: "+name+"…";const url="https://characters.vinish.dev/vd-humanoid/"+motionGroups[group];gltf=await c.loader.loadAsync(url);motionCache.set(group,gltf);}
+ const clip=gltf.animations.find(a=>a.name.toLowerCase()===String(name).toLowerCase());if(!clip)return playNativeMove(name);
+ const action=c.mixer.clipAction(clip),loop=loopingMotions.has(name.toLowerCase());
+ if(c.activeAction&&c.activeAction!==action)action.reset().crossFadeFrom(c.activeAction,.25,true);else action.reset();
+ action.setLoop(loop?c.THREE.LoopRepeat:c.THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;action.play();c.activeAction=action;
+ if(!loop)c.mixer.addEventListener("finished",function done(e){if(e.action!==action)return;c.mixer.removeEventListener("finished",done);playNativeMove("Idle");});
+ $("avatarState").textContent="Movimento: "+name;return true;
+}
+function addCallBubble(text,who){const d=document.createElement("div");d.className="call-message "+who;d.textContent=text;const box=$("callMessages");if(box){box.append(d);box.scrollTop=box.scrollHeight;}}
+async function executeAIPlan(message){
+ let t=String(message||"");const rx=/\[\[LV_MOVE:([^\]]{1,40})\]\]/gi;let m,found=[];
+ while((m=rx.exec(t))!==null){const clip=m[1].trim();if(motionGroupByName[clip.toLowerCase()]||threeEngine?.actions?.[clip])found.push(clip);t=t.replace(m[0],"");}
+ for(const clip of found.slice(0,4)){try{await playMotion(clip);}catch(e){console.warn("Motion failed",clip,e);addCallBubble("Il movimento "+clip+" non è stato caricato: "+(e?.message||"errore asset"),"bot");}}
+ if(found.length)$("avatarState").textContent="Eseguito: "+found.join(" → ");
+ const out=t.trim();if(out){if($("call").classList.contains("active"))addCallBubble(out,"bot");else if($("chat").classList.contains("active"))addBubble(out,"bot");}
+}
+async function runAvatarCommand(raw){
+ const q=String(raw||"").trim();if(!q)return;addCallBubble(q,"me");$("avatarState").textContent="L'AI interpreta la richiesta…";
+ try{await ensureTextAI();textSession.sendUserMessage("COMANDO DI REGIA PER IL PERSONAGGIO 3D: "+q+". Capisci il significato anche se la frase non contiene il nome preciso di un movimento. Scegli fino a 4 clip compatibili dalla libreria qui sotto e inserisci nella tua risposta i marcatori esatti [[LV_MOVE:nome clip]]. Puoi comporre sequenze. Se nessuna clip è adatta, non fingere: spiega il limite. Catalogo: Walk, Slow Walk, Brisk Walk, Jog, Run, Sprint, Walk Backward, Strafe Left, Strafe Right, Crouch Walk, Turn Left 90, Turn Right 90, Turn 180, Walk Start, Walk Stop, Idle, Breathing Idle, Look Around, Weight Shift, Arms Crossed, Hands On Hips, Bored, Tired, Nervous, Phone Idle, Wave, Point, Nod, Shake Head, Shrug, Clap, Beckon, Talking 1, Talking 2, Talking 3, Thumbs Up, Salute, Bow, Jump In Place, Running Jump, Fall Loop, Land, Ladder Climb Up, Ladder Climb Down, Climb Ledge, Vault, Crawl, Army Crawl, Sit Down, Sitting Idle, Sitting Talk, Typing, Stand Up, Sitting On Ground, Lie Down, Sleeping, Get Up, Kneel Down, Kneeling Idle, Pick Up, Put Down, Carry Idle, Carry Walk, Push, Pull, Open Door, Press Button, Throw, Drink, Eat, Phone Call, Fight Idle, Punch, Punch Combo, Front Kick, Roundhouse Kick, Block, Dodge, Hit Front, Hit Back, Knock Down, Death Backward, Death Forward, Sword Idle, Sword Slash, Sword Thrust, Sword Block, Pistol Idle, Pistol Aim, Pistol Shoot, Pistol Reload, Rifle Idle, Rifle Aim, Rifle Shoot, Rifle Reload, Bow Draw, Bow Shoot, Push Up, Sit Up, Squat, Lunge, Plank, Jumping Jacks, Stretch, Kick Ball, Basketball Shot, Swim, Jump Rope, Dance Groove, Dance Side Step, Dance Point, Dance Bounce, Dance Twist, Dance Sway, Dance Shuffle, Cheer, Celebrate, Angry, Sad, Scared, Laugh, Victory, Defeat, Jump Down, Forward Roll, Landing Roll, Run Slide, Dive Forward, Sneak Walk, Limp Walk, Injured Idle, Stagger Back, Hit Head, Lying Hurt, Get Up From Belly, Death Collapse, Death Spin, Death Blast Back, Zombie Walk, Zombie Idle, Zombie Attack, Hands Up, Surrender.");}
+ catch(e){$("avatarState").textContent="AI non connessa";addCallBubble("Connessione AI non riuscita: "+(e?.message||"controlla internet"),"bot");}
+}
+async function ensureTextAI(){
+ if(textSession&&textSessionCharacter===selected.id)return textSession;
+ if(textSession){try{await textSession.endSession();}catch{}textSession=null;}
+ const {Conversation}=await import("https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm");
+ textSession=await Conversation.startSession({agentId:AGENT_ID,textOnly:true,overrides:{conversation:{textOnly:true}},onConnect:()=>{$("chatStatus").textContent="AI connessa";$("avatarState").textContent="AI connessa · scrivi un comando";},onDisconnect:()=>{$("chatStatus").textContent="AI disconnessa";},onError:e=>{const msg=e?.message||"errore di connessione";if($("call").classList.contains("active"))addCallBubble("Errore AI: "+msg,"bot");else addBubble("Errore AI: "+msg,"bot");},onMessage:m=>{const source=m?.source;const raw=typeof m==="string"?m:(m?.message||m?.text||m?.agent_response||m?.response||"");if(raw&&source!=="user"&&source!=="human")executeAIPlan(raw);}});
+ textSessionCharacter=selected.id;textSession.sendContextualUpdate("PERSONAGGIO ATTIVO: "+selected.name+". Categoria: "+selected.cat+". Personalità: "+selected.tag+". Storia: "+selected.desc+". Parla in italiano e resta nel personaggio. Per i comandi corporei, scegli clip esatte dal catalogo di 143 movimenti inviato dall'interfaccia e inserisci i marcatori [[LV_MOVE:nome clip]]. Puoi comporre più clip in sequenza. Non inventare clip e non dichiarare azioni non eseguite.");return textSession;
+}
 const originalRender=render;
 render=function(){originalRender();document.querySelectorAll(".card-call").forEach(b=>b.onclick=e=>{e.stopPropagation();const all=[...chars,...JSON.parse(localStorage.getItem("lv_custom")||"[]")];const c=all.find(x=>x.id===b.dataset.callId);if(c){selected=c;openVideoCall();}});};
-function addCallBubble(text,who){const d=document.createElement("div");d.className="call-message "+who;d.textContent=text;const box=$("callMessages");if(box){box.append(d);box.scrollTop=box.scrollHeight;}}
-function applyAvatarAction(action){if(!avatarModel)return;const m=avatarModel,st=m.state;st.start=performance.now();if(action==="sit"){st.mode="sit";$("avatarState").textContent="Si è seduto/a";}else if(action==="stand"){st.mode="idle";$("avatarState").textContent="Si è alzato/a";}else if(action==="turn"){st.mode="turn";st.turnStart=m.root.rotation.y;st.turnTarget=st.turnStart+Math.PI;$("avatarState").textContent="Si gira";}else if(action==="dance"){st.mode="dance";$("avatarState").textContent="Sta ballando";}else if(action==="smile"){st.mode="smile";$("avatarState").textContent="Sorride";}else if(action==="wave"){st.mode="wave";$("avatarState").textContent="Ti saluta";}else if(action==="outfit"){st.outfit++;const colors=[0x8c65d9,0x246e91,0x9b496e,0x3c826b,0xb27636];m.outfit.color.setHex(colors[st.outfit%colors.length]);$("avatarState").textContent="Outfit cambiato";}else if(action==="stop"){st.mode="idle";$("avatarState").textContent="In posizione neutra";}}
-function handleAgentReply(message){let t=String(message||"");const actions=["sit","stand","turn","dance","smile","wave","outfit","stop"];for(const action of actions){const marker="[[LV_ACTION:"+action+"]]";if(t.includes(marker)){applyAvatarAction(action);t=t.replace(marker,"").trim();break;}}if(!t)return;if($("call").classList.contains("active"))addCallBubble(t,"bot");else if($("chat").classList.contains("active"))addBubble(t,"bot");}
-async function ensureTextAI(){if(textSession&&textSessionCharacter===selected.id)return textSession;if(textSession){try{await textSession.endSession();}catch{}textSession=null;}const {Conversation}=await import("https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm");textSession=await Conversation.startSession({agentId:AGENT_ID,textOnly:true,overrides:{conversation:{textOnly:true}},onConnect:()=>{$("chatStatus").textContent="AI connessa";$("avatarState").textContent="AI connessa · scrivi un comando";},onDisconnect:()=>{$("chatStatus").textContent="AI disconnessa";},onError:e=>{const msg=e?.message||"errore di connessione";if($("call").classList.contains("active"))addCallBubble("Errore AI: "+msg,"bot");else addBubble("Errore AI: "+msg,"bot");},onMessage:m=>{const source=m?.source;const raw=typeof m==="string"?m:(m?.message||m?.text||m?.agent_response||m?.response||"");if(raw&&source!=="user"&&source!=="human")handleAgentReply(raw);}});textSessionCharacter=selected.id;textSession.sendContextualUpdate("PERSONAGGIO ATTIVO: "+selected.name+". Categoria: "+selected.cat+". Personalità: "+selected.tag+". Storia: "+selected.desc+". Interpreta questo personaggio in italiano e mantieni il contesto. Nella videochiamata, per i movimenti supportati emetti uno dei marcatori [[LV_ACTION:sit]], [[LV_ACTION:stand]], [[LV_ACTION:turn]], [[LV_ACTION:dance]], [[LV_ACTION:smile]], [[LV_ACTION:wave]], [[LV_ACTION:outfit]], [[LV_ACTION:stop]]. Non emettere marcatori per azioni non supportate.");return textSession;}
-const originalOpenVideoCall=openVideoCall;
-openVideoCall=async function(){await originalOpenVideoCall();try{await ensureTextAI();}catch(e){addCallBubble("Connessione AI non riuscita: "+(e?.message||"verifica internet"),"bot");}};
 const originalOpenChat=openChat;
 openChat=function(){originalOpenChat();$("messages").innerHTML="";ensureTextAI().catch(e=>addBubble("AI non disponibile: "+(e?.message||"controlla la connessione"),"bot"));};
 $("chatBtn").onclick=openChat;
 $("send").onclick=async()=>{const q=$("message").value.trim();if(!q)return;$("message").value="";addBubble(q,"me");try{await ensureTextAI();textSession.sendUserMessage(q);}catch(e){addBubble("AI non disponibile: "+(e?.message||"controlla la connessione"),"bot");}};
-runAvatarCommand=async function(raw){const q=raw.trim();if(!q)return;addCallBubble(q,"me");$("avatarState").textContent="L'AI sta interpretando il comando…";try{await ensureTextAI();textSession.sendUserMessage("Comando per l'avatar 3D: "+q+". Se corrisponde a un movimento supportato, eseguilo con il marcatore azione previsto e rispondi in personaggio.");}catch(e){$("avatarState").textContent="AI non connessa";addCallBubble("Connessione AI non riuscita: "+(e?.message||"verifica internet"),"bot");}};
+$("runAvatarCommand").onclick=()=>{const v=$("avatarCommand").value;$("avatarCommand").value="";runAvatarCommand(v);};
+$("avatarCommand").addEventListener("keydown",e=>{if(e.key==="Enter")$("runAvatarCommand").click();});
+document.querySelectorAll("[data-command]").forEach(b=>b.onclick=()=>runAvatarCommand(b.dataset.command));
 
 render();
 </script></body></html>
