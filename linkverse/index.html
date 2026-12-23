@@ -120,7 +120,7 @@ async function getOnlineMotionCatalog(){
  if(!type.includes("json"))throw new Error("Il catalogo ha restituito "+type+" invece di JSON");
  const data=await res.json();
  if(!Array.isArray(data)||!data.length)throw new Error("Il manifest online è vuoto o in formato inatteso");
- onlineMotionCatalog=data.filter(x=>x&&x.name&&x.url).map(x=>({...x,url:new URL(x.url,"https://three.ws").href,label:x.label||x.name,loop:!!x.loop}));
+ onlineMotionCatalog=data.filter(x=>x&&x.name&&x.url).map(x=>({...x,url:new URL(x.url,"https://raw.githubusercontent.com/nirholas/three.ws/main/public").href,label:x.label||x.name,loop:!!x.loop}));
  return onlineMotionCatalog;
 }
 function motionSearchTerms(q){
@@ -147,29 +147,48 @@ function rankOnlineMotion(query,items){
   return {...item,_score:score};
  }).filter(x=>x._score>0).sort((a,b)=>b._score-a._score);
 }
-async function loadRetargetEngine(){
- if(retargetEngine)return retargetEngine;
- retargetEngine=await import("https://esm.sh/@three-ws/retarget@0.1.2?external=three");
- return retargetEngine;
+function onlineTrackBoneName(sourceName){
+ const key=normBone(sourceName);
+ return avatarModel?.bones?.find(b=>normBone(b.name)===key)||null;
+}
+function buildOnlineThreeClip(json,THREE){
+ if(!json||!Array.isArray(json.tracks)||!json.tracks.length)throw new Error("Il file online non contiene tracce di animazione");
+ const tracks=[];let mapped=0;
+ for(const source of json.tracks){
+  const split=String(source.name||"").split(".");
+  if(split.length<2)continue;
+  const bone=onlineTrackBoneName(split.slice(0,-1).join("."));
+  if(!bone)continue;
+  const property=split[split.length-1].toLowerCase();
+  const times=Float32Array.from(source.times||[]);
+  const values=Float32Array.from(source.values||[]);
+  if(!times.length||!values.length)continue;
+  const target=bone.name+"."+property;
+  let track=null;
+  if(property==="quaternion"&&values.length===times.length*4)track=new THREE.QuaternionKeyframeTrack(target,times,values);
+  else if((property==="position"||property==="scale")&&values.length===times.length*3)track=new THREE.VectorKeyframeTrack(target,times,values);
+  else if(property==="rotation"&&values.length===times.length*3)track=new THREE.VectorKeyframeTrack(target,times,values);
+  else if(property==="morphTargetInfluences")continue;
+  if(track){tracks.push(track);mapped++;}
+ }
+ if(mapped<4)throw new Error("Clip trovata ma lo scheletro dell'avatar non corrisponde: solo "+mapped+" tracce adattate");
+ return new THREE.AnimationClip(json.name||"Online motion",Number(json.duration)||-1,tracks);
 }
 async function playOnlineMotion(item){
  if(!threeEngine?.model||!avatarModel)throw new Error("Avatar non pronto");
  const status=$("avatarState");status.textContent="Scarico clip online: "+(item.label||item.name)+"…";
- const response=await fetch(item.url,{mode:"cors"});
+ const response=await fetch(item.url,{mode:"cors",cache:"force-cache"});
  if(!response.ok)throw new Error("Clip non disponibile (HTTP "+response.status+")");
  const type=response.headers.get("content-type")||"";
- if(!type.includes("json"))throw new Error("La clip "+item.name+" non è JSON ("+type+")");
+ if(!type.includes("json")&&!response.url.endsWith(".json"))throw new Error("La clip "+item.name+" non è JSON");
  const json=await response.json();
- const engine=await loadRetargetEngine();
- if(typeof engine.parseClipJSON!=="function"||typeof engine.retargetClipToObject!=="function")throw new Error("Motore retargeting caricato senza le funzioni richieste");
- const source=engine.parseClipJSON(json,item.name);
- const result=engine.retargetClipToObject(source,avatarModel.root);
- if(!result?.clip)throw new Error("Clip incompatibile con lo scheletro: copertura "+Math.round((result?.coverage||0)*100)+"%, "+(result?.matched||0)+"/"+(result?.total||0)+" ossa");
- if(threeEngine.activeAction){threeEngine.activeAction.fadeOut(.18);}
- const action=threeEngine.mixer.clipAction(result.clip);
+ const clip=buildOnlineThreeClip(json,threeEngine.THREE);
+ if(threeEngine.activeAction)threeEngine.activeAction.fadeOut(.18);
+ proceduralMotion=null;
+ const action=threeEngine.mixer.clipAction(clip);
  action.reset().setLoop(item.loop?threeEngine.THREE.LoopRepeat:threeEngine.THREE.LoopOnce,item.loop?Infinity:1);
  action.clampWhenFinished=true;action.fadeIn(.2).play();threeEngine.activeAction=action;
- proceduralMotion=null;status.textContent="Clip online in riproduzione: "+(item.label||item.name);
+ status.textContent="Clip online in riproduzione: "+(item.label||item.name);
  return true;
 }
 async function findAndPlayOnlineMotion(query){
@@ -355,26 +374,26 @@ async function executeAIPlan(message){
 }
 async function runAvatarCommand(raw){
  const q=String(raw||"").trim();if(!q)return;addCallBubble(q,"me");
+ let lastError=null;
  try{
-  $("avatarState").textContent="Apro il catalogo online delle animazioni…";
+  $("avatarState").textContent="Cerco nel catalogo online…";
   const catalog=await getOnlineMotionCatalog();
-  let ranked=rankOnlineMotion(q,catalog);
-  if(!ranked.length){
-   $("avatarState").textContent="L'AI interpreta il comando e cerca nel catalogo…";
-   await ensureTextAI();
-   textSession.sendUserMessage("Traduci questa richiesta in parole chiave inglesi concrete per cercare un'animazione 3D nel catalogo: "+q+". Rispondi esclusivamente con [[LV_SEARCH:keywords]] e non dire che hai eseguito l'azione.");
-   return;
+  const ranked=rankOnlineMotion(q,catalog);
+  if(!ranked.length)throw new Error("Nessuna corrispondenza diretta nel catalogo");
+  for(const candidate of ranked.slice(0,10)){
+   try{await playOnlineMotion(candidate);addCallBubble("Clip online trovata e riprodotta: "+(candidate.label||candidate.name),"bot");return;}
+   catch(e){lastError=e;console.warn("Clip online non compatibile:",candidate.name,e);}
   }
-  let lastError;
-  for(const candidate of ranked.slice(0,8)){
-   try{await playOnlineMotion(candidate);addCallBubble("Clip trovata e avviata: "+(candidate.label||candidate.name),"bot");return;}
-   catch(e){lastError=e;console.warn("Clip non riproducibile:",candidate.name,e);}
-  }
-  throw lastError||new Error("Nessuna clip compatibile trovata");
+  throw lastError||new Error("Nessuna clip compatibile");
  }catch(err){
-  console.error("Ricerca catalogo animazioni fallita:",err);
-  $("avatarState").textContent="Errore nella ricerca del catalogo";
-  addCallBubble("Ricerca animazioni non riuscita: "+(err?.message||"errore sconosciuto"),"bot");
+  console.warn("Ricerca/riproduzione online fallita; provo il movimento locale:",err);
+  const local=searchAction(q);
+  if(local.length){
+   try{for(const name of local.slice(0,3))await playMotion(name);addCallBubble("La clip online non era compatibile. Ho avviato il movimento di riserva: "+local.join(" → "),"bot");return;}
+   catch(e){lastError=e;}
+  }
+  $("avatarState").textContent="Nessuna animazione compatibile";
+  addCallBubble("Non sono riuscito a riprodurre questo movimento. "+(lastError?.message||err?.message||""),"bot");
  }
 }
 async function ensureTextAI(){
