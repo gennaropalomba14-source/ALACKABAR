@@ -936,7 +936,7 @@ function renderOnlineGame(message="") {
   else controls='<p>Discutete e votate chi sospettate.</p><input id="onlineMessage" placeholder="Scrivi un messaggio"><button onclick="sendOnlineAction(\'message\',{text:this.previousElementSibling.value})">INVIA</button><div>'+players.map(p=>'<button onclick="sendOnlineAction(\'vote\',{target:'+JSON.stringify(p.name)+'})">VOTA '+escapeText(p.name)+'</button>').join("")+'</div>';
   const feed=alackOnlineState.feed.slice(-18).reverse().map(e=>'<p>• <b>'+escapeText(e.actor)+'</b>: '+escapeText(e.action)+(e.data.text?' — '+escapeText(e.data.text):e.data.value?' — '+escapeText(e.data.value):'')+'</p>').join("")||"<p>Ancora nessuna mossa. Inizia tu!</p>";
   const scores=Object.entries(alackOnlineState.scores).map(([id,n])=>escapeText(id.slice(0,6))+': '+n).join(" · ")||"Nessun punto ancora";
-  modal("🌐 "+name+' · ONLINE', '<div class="game-card"><b>STANZA '+escapeText(alackSelectedRoom.code)+'</b><p>👥 '+players.length+'/4 giocatori collegati</p><p>'+players.map(p=>escapeText(p.name)).join(" · ")+'</p><p>🏆 Punteggi: '+scores+'</p></div><p>'+message+'</p>'+controls+'<h3>Attività in diretta</h3><div class="game-card" id="onlineFeed">'+feed+'</div><button onclick="leaveOnlineGame()">ESCI DALLA PARTITA</button>');
+  modal("🌐 "+name+' · ONLINE', '<div class="game-card"><b>STANZA '+escapeText(alackSelectedRoom.code)+'</b><p>👥 '+players.length+'/4 giocatori collegati</p><p>'+players.map(p=>escapeText(p.name)).join(" · ")+'</p><p>🏆 Punteggi: '+scores+'</p></div><p>'+message+'</p>'+controls+'<h3>Attività in diretta</h3><div class="game-card" id="onlineFeed">'+feed+'</div>'+(alackSelectedRoom && alackSelectedRoom.ownerId===supabaseUser.id ? '<button onclick="finishOnlineGame()">TERMINA PARTITA</button>' : '')+'<button onclick="leaveOnlineGame()">ESCI DALLA PARTITA</button>');
   if(name==="Guess My Drawing")setupOnlineDrawing();
 }
 function onlineHideMove(dx,dy){
@@ -987,4 +987,14 @@ async function selectOnlineRoom(id) {
   }catch(e){showSupabaseError(e);return;}
   notify("Stanza "+alackSelectedRoom.code+" selezionata. Ora scegli un gioco.");
   document.querySelector(".games")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function finishOnlineGame(){
+  if(!alackSession)return;
+  try{
+    const r=await window.supabaseClient.rpc("alack_finish_game",{p_session_id:alackSession.id});
+    if(r.error)throw r.error;
+    stopOnlineChannel();alackSession=null;game=null;closeModal();
+    notify("Partita terminata. Potete avviarne un'altra dalla stanza.");
+  }catch(e){showSupabaseError(e);}
 }
