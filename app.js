@@ -998,3 +998,72 @@ async function finishOnlineGame(){
     notify("Partita terminata. Potete avviarne un'altra dalla stanza.");
   }catch(e){showSupabaseError(e);}
 }
+
+
+// ================== ARCADE SOCIAL: AVATAR, STICKER E MAPPA ESPLORABILE ==================
+const alackAvatars=["🧍","🧑‍🎤","🧑‍🚀","🧙","🥷","🐸","🐼","🦊"];
+const alackStickers=["😂","❤️","🔥","👻","⭐","💜","😎","🙈"];
+let alackCamera={x:0,y:0,scale:1};
+let alackMyAvatar="🧍";
+let alackBrushSize=8;
+
+function renderHideWorld(){
+  const mine=supabaseUser?.id;
+  const players=alackSelectedRoom?.players||[];
+  const world=$("hideWorld");
+  if(!world)return;
+  const actors=players.map((p,i)=>{
+    const pos=alackOnlineState.hidden[p.id]||{x:(i*2)%5,y:(i*3)%5,hidden:false};
+    const avatar=alackOnlineState.avatars?.[p.id]|| (p.id===mine?alackMyAvatar:alackAvatars[(i+2)%alackAvatars.length]);
+    return '<div class="hide-actor '+(pos.hidden?'is-hidden':'')+'" style="left:'+(8+pos.x*20)+'%;top:'+(9+pos.y*17)+'%"><span class="actor-shadow"></span><span class="actor-body">'+(pos.hidden?'🌳':avatar)+'</span><small>'+escapeText(p.name||"Giocatore")+'</small></div>';
+  }).join("");
+  world.innerHTML='<div class="hide-world-grid"></div><div class="hide-scenery scenery-a">🌲</div><div class="hide-scenery scenery-b">🏡</div><div class="hide-scenery scenery-c">🪨</div><div class="hide-scenery scenery-d">🌳</div>'+actors;
+  const scene=$("hideScene");
+  if(scene)scene.style.setProperty("--camera-transform","translate("+alackCamera.x+"px,"+alackCamera.y+"px) scale("+alackCamera.scale+")");
+}
+function setOnlineAvatar(avatar){
+  alackMyAvatar=avatar;
+  sendOnlineAction("avatar",{avatar});
+}
+function sendOnlineSticker(sticker){sendOnlineAction("sticker",{sticker});}
+function changeOnlineCamera(dx,dy,scale=0){
+  alackCamera.x=Math.max(-120,Math.min(120,alackCamera.x+dx));
+  alackCamera.y=Math.max(-120,Math.min(120,alackCamera.y+dy));
+  alackCamera.scale=Math.max(.8,Math.min(1.5,alackCamera.scale+scale));
+  renderHideWorld();
+}
+function bindHideCamera(){
+  const scene=$("hideScene");if(!scene||scene.dataset.bound)return;
+  scene.dataset.bound="1";
+  let down=false,lastX=0,lastY=0;
+  scene.addEventListener("pointerdown",e=>{down=true;lastX=e.clientX;lastY=e.clientY;scene.setPointerCapture(e.pointerId);});
+  scene.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;alackCamera.x+=dx;alackCamera.y+=dy;const world=$("hideWorld");if(world)world.style.transform="translate("+alackCamera.x+"px,"+alackCamera.y+"px) scale("+alackCamera.scale+")";});
+  scene.addEventListener("pointerup",()=>down=false);
+  scene.addEventListener("pointercancel",()=>down=false);
+}
+function renderOnlineGame(message=""){
+  if(!game||!alackSession)return;
+  const name=game.name,players=alackSelectedRoom?.players||[];
+  let controls="";
+  if(name==="Hide & Seek"){
+    const avatars=alackAvatars.map(a=>'<button class="avatar-choice" onclick="setOnlineAvatar('+JSON.stringify(a)+')">'+a+'</button>').join("");
+    controls='<div class="hide-game-shell"><div class="hide-game-top"><span>🌳 FORESTA SEGRETA</span><span>👥 '+players.length+'/4</span></div><div id="hideScene" class="hide-scene"><div id="hideWorld" class="hide-world"></div><div class="scene-hint">Trascina per spostare la visuale</div></div><div class="camera-tools"><button onclick="changeOnlineCamera(0,0,.1)">＋</button><button onclick="changeOnlineCamera(0,0,-.1)">－</button><button onclick="changeOnlineCamera(0,0)">◎</button></div><div class="avatar-tray"><b>SCEGLI IL TUO PERSONAGGIO</b><div>'+avatars+'</div></div><div class="hide-pad"><button onclick="onlineHideMove(0,-1)">▲</button><button onclick="onlineHideMove(-1,0)">◀</button><button class="hide-main-action" onclick="sendOnlineAction(\'hide_toggle\',{hidden:true})">🙈 NASCONDITI</button><button onclick="onlineHideMove(1,0)">▶</button><button onclick="onlineHideMove(0,1)">▼</button></div><div class="sticker-tray">'+alackStickers.map(st=>'<button onclick="sendOnlineSticker('+JSON.stringify(st)+')">'+st+'</button>').join("")+'</div><button class="seek-button" onclick="sendOnlineAction(\'seek\',{})">🔎 CERCA GLI ALTRI</button></div>';
+  }else if(name==="Guess My Drawing"){
+    controls='<div class="drawing-game-shell"><div class="drawing-top"><b>🎨 STUDIO CREATIVO</b><span>LIVE · '+players.length+' GIOCATORI</span></div><canvas id="drawing" width="900" height="460"></canvas><div class="draw-tools"><button onclick="setDrawColor(\'#25134b\')">🖊️</button><button onclick="setDrawColor(\'#ff4f9a\')">💗</button><button onclick="setDrawColor(\'#2388ff\')">💙</button><button onclick="setDrawColor(\'#24b879\')">💚</button><button onclick="setDrawColor(\'#ffffff\')">🧽</button><button onclick="setBrushSize(4)">S</button><button onclick="setBrushSize(12)">M</button><button onclick="setBrushSize(22)">L</button></div><div class="sticker-tray">'+alackStickers.map(st=>'<button onclick="stampDrawingSticker('+JSON.stringify(st)+')">'+st+'</button>').join("")+'</div><div class="guess-row"><input id="onlineGuess" placeholder="Indovina il disegno…"><button onclick="sendOnlineAction(\'guess\',{text:$('onlineGuess').value})">INVIA</button></div></div>';
+  }else if(name==="Ludo")controls='<div class="arcade-controls"><button onclick="sendOnlineAction(\'roll\',{value:Math.ceil(Math.random()*6)})">🎲 LANCIA IL DADO</button></div>';
+  else if(name==="Bingo")controls='<div class="arcade-controls"><button onclick="sendOnlineAction(\'draw_number\',{value:Math.ceil(Math.random()*30)})">🎯 ESTRAI NUMERO</button><p>Numeri estratti: '+alackOnlineState.drawn.join(" · ")+'</p><button onclick="sendOnlineAction(\'score\',{points:5})">DICHIARA BINGO (+5)</button></div>';
+  else if(name==="Jackaroo")controls='<div class="arcade-controls"><button onclick="sendOnlineAction(\'card\',{value:[\'A\',\'K\',\'Q\',\'J\',\'10\',\'7\'][Math.floor(Math.random()*6)]})">🃏 PESCA CARTA</button></div>';
+  else if(name==="Mic Grab")controls='<div class="arcade-controls"><p>🎤 '+["Quale strumento ha i tasti bianchi e neri?","Quante corde ha normalmente una chitarra?","Come si chiama chi dirige un'orchestra?"][alackOnlineState.feed.filter(x=>x.action==="answer").length%3]+'</p><input id="onlineAnswer" placeholder="La tua risposta"><button onclick="sendOnlineAction(\'answer\',{text:this.previousElementSibling.value,correct:/piano|pianoforte|6|direttore/i.test(this.previousElementSibling.value)})">RISPONDI</button></div>';
+  else controls='<div class="arcade-controls"><p>Parlate e votate chi sospettate.</p><input id="onlineMessage" placeholder="Scrivi un messaggio"><button onclick="sendOnlineAction(\'message\',{text:this.previousElementSibling.value})">INVIA</button><div class="vote-grid">'+players.map(p=>'<button onclick="sendOnlineAction(\'vote\',{target:'+JSON.stringify(p.name)+'})">🗳️ '+escapeText(p.name)+'</button>').join("")+'</div></div>';
+  const feed=alackOnlineState.feed.slice(-12).reverse().map(e=>'<p><b>'+escapeText(e.actor)+'</b>: '+escapeText(e.action)+(e.data.text?' — '+escapeText(e.data.text):e.data.value?' · '+escapeText(e.data.value):e.data.sticker?' · '+escapeText(e.data.sticker):'')+'</p>').join("")||"<p>La partita sta per iniziare…</p>";
+  const scores=Object.entries(alackOnlineState.scores).map(([id,n])=>escapeText(id.slice(0,6))+': '+n).join(" · ")||"Pronti a giocare!";
+  modal("🎮 "+name+' · ONLINE','<div class="online-player-strip">'+players.map((p,i)=>'<div><span>'+(alackOnlineState.avatars?.[p.id]||alackAvatars[i%alackAvatars.length])+'</span><small>'+escapeText(p.name)+'</small></div>').join("")+'</div>'+controls+'<div class="online-score-strip">🏆 '+scores+'</div><h3>💬 In diretta</h3><div class="game-card online-feed">'+feed+'</div>'+(alackSelectedRoom?.ownerId===supabaseUser?.id?'<button onclick="finishOnlineGame()">TERMINA PARTITA</button>':'')+'<button onclick="leaveOnlineGame()">ESCI DALLA PARTITA</button>');
+  if(name==="Hide & Seek"){renderHideWorld();bindHideCamera();}
+  if(name==="Guess My Drawing")setupOnlineDrawing();
+}
+function setBrushSize(size){alackBrushSize=size;}
+function stampDrawingSticker(sticker){
+  const c=$("drawing");if(!c)return;
+  const ctx=c.getContext("2d");ctx.font="54px sans-serif";ctx.fillText(sticker,Math.random()*Math.max(1,c.width-60),Math.random()*Math.max(1,c.height-60)+55);
+  sendOnlineAction("sticker",{sticker,x:Math.random(),y:Math.random()});
+}
