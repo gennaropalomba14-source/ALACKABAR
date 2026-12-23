@@ -113,14 +113,14 @@ const loopingMotions=new Set(["idle","breathing idle","look around","weight shif
 let onlineMotionCatalog=null,retargetEngine=null;
 async function getOnlineMotionCatalog(){
  if(onlineMotionCatalog)return onlineMotionCatalog;
- const endpoint="https://three.ws/animations/manifest.json";
+ const endpoint="https://raw.githubusercontent.com/nirholas/three.ws/main/public/animations/manifest.json";
  const res=await fetch(endpoint,{cache:"no-store",mode:"cors"});
  if(!res.ok)throw new Error("Manifest animazioni non raggiungibile (HTTP "+res.status+")");
  const type=res.headers.get("content-type")||"";
  if(!type.includes("json"))throw new Error("Il catalogo ha restituito "+type+" invece di JSON");
  const data=await res.json();
  if(!Array.isArray(data)||!data.length)throw new Error("Il manifest online è vuoto o in formato inatteso");
- onlineMotionCatalog=data.filter(x=>x&&x.name&&x.url).map(x=>({...x,url:new URL(x.url,endpoint).href,label:x.label||x.name,loop:!!x.loop}));
+ onlineMotionCatalog=data.filter(x=>x&&x.name&&x.url).map(x=>({...x,url:new URL(x.url,"https://three.ws").href,label:x.label||x.name,loop:!!x.loop}));
  return onlineMotionCatalog;
 }
 function motionSearchTerms(q){
