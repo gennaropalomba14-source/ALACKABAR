@@ -108,6 +108,80 @@ A11:["Jump Down","Forward Roll","Landing Roll","Run Slide","Dive Forward","Sneak
 const motionGroupByName={};for(const [g,names] of Object.entries(motionNames))for(const n of names)motionGroupByName[n.toLowerCase()]=g;
 const loopingMotions=new Set(["idle","breathing idle","look around","weight shift","arms crossed","hands on hips","bored","tired","nervous","phone idle","sitting idle","sitting talk","sleeping","kneeling idle","carry idle","carry walk","eat","fight idle","sword idle","pistol idle","pistol aim","rifle idle","rifle aim","bow draw","push up","sit up","plank","jumping jacks","swim","jump rope","dance groove","dance side step","dance point","dance bounce","dance twist","dance sway","dance shuffle","cheer","angry","sad","scared","sneak walk","limp walk","injured idle","lying hurt","zombie walk","zombie idle","hands up"]);
 
+
+// Ricerca live nel catalogo pubblico online (clip JSON, non solo i vecchi 143 nomi).
+let onlineMotionCatalog=null,retargetEngine=null;
+async function getOnlineMotionCatalog(){
+ if(onlineMotionCatalog)return onlineMotionCatalog;
+ const all=[];let offset=0,total=Infinity;
+ while(offset<total&&offset<6000){
+  const res=await fetch("https://three.ws/api/animations/library?limit=1000&offset="+offset,{cache:"no-store"});
+  if(!res.ok)throw new Error("Catalogo online non raggiungibile ("+res.status+")");
+  const data=await res.json();const page=Array.isArray(data.clips)?data.clips:[];
+  all.push(...page);total=Number(data.total)||page.length;
+  if(data.next_offset==null||!page.length)break;
+  offset=Number(data.next_offset);
+ }
+ onlineMotionCatalog=all.filter(x=>x&&x.url&&x.name);return onlineMotionCatalog;
+}
+function motionSearchTerms(q){
+ const text=String(q||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const map={
+  ballare:"dance dancing groove rumba samba shuffle",danza:"dance dancing",scatenati:"dance energetic",breakdance:"breakdance hiphop dance",twerk:"dance hiphop",camminare:"walk walking",cammina:"walk walking",correre:"run running sprint",corri:"run sprint",saltare:"jump jumping",salta:"jump",sedersi:"sit sitting",siediti:"sit down sitting",alzarsi:"stand get up",alzati:"stand up",salutare:"wave greeting",saluta:"wave",applaudire:"clap applause",applaudi:"clap",combattere:"fight punch kick combat",pugno:"punch",calcio:"kick",sdraiarsi:"lie down lying",dormi:"sleep sleeping",nuotare:"swim swimming",nuota:"swim",guidare:"drive",piangere:"cry crying",ridere:"laugh laughing",festeggiare:"celebrate victory cheer",arrabbiato:"angry",triste:"sad",spaventato:"scared fear",spingere:"push",tirare:"pull",lanciare:"throw",bere:"drink",mangiare:"eat",telefono:"phone call",telefonare:"phone call"
+ };
+ const words=text.match(/[a-z0-9]+/g)||[];const expanded=[];
+ for(const w of words)expanded.push(w,...(map[w]||"").split(" "));
+ return [...new Set(expanded.filter(x=>x.length>1))];
+}
+function rankOnlineMotion(query,items){
+ const terms=motionSearchTerms(query);
+ return items.map(item=>{
+  const label=(item.label||"")+" "+item.name;
+  const hay=label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  let score=0;
+  for(const term of terms){if(hay.includes(term))score+=term.length>4?4:2;}
+  const q=String(query).toLowerCase();
+  if(label.toLowerCase()===q)score+=20;
+  if(/dance|ball|danza|breakdance|twerk/.test(q)&&/dance|samba|rumba|hip.?hop|shuffle|groove/i.test(label))score+=7;
+  if(/walk|cammin/.test(q)&&/walk/i.test(label))score+=6;
+  if(/jump|salt/.test(q)&&/jump/i.test(label))score+=6;
+  return {...item,_score:score};
+ }).filter(x=>x._score>0).sort((a,b)=>b._score-a._score);
+}
+async function loadRetargetEngine(){
+ if(retargetEngine)return retargetEngine;
+ retargetEngine=await import("https://esm.sh/@three-ws/retarget@0.1.2?external=three");
+ return retargetEngine;
+}
+async function playOnlineMotion(item){
+ if(!threeEngine?.model||!avatarModel)throw new Error("Avatar non pronto");
+ const status=$("avatarState");status.textContent="Scarico clip online: "+(item.label||item.name)+"…";
+ const response=await fetch(item.url);if(!response.ok)throw new Error("Clip non disponibile ("+response.status+")");
+ const json=await response.json();
+ const engine=await loadRetargetEngine();
+ const source=engine.parseClipJSON(json,item.name);
+ const result=engine.retargetClipToObject(source,avatarModel.root);
+ if(!result?.clip)throw new Error("Questa clip non è compatibile con lo scheletro (copertura "+Math.round((result?.coverage||0)*100)+"%)");
+ if(threeEngine.activeAction){threeEngine.activeAction.fadeOut(.18);}
+ const action=threeEngine.mixer.clipAction(result.clip);
+ action.reset().setLoop(item.loop?threeEngine.THREE.LoopRepeat:threeEngine.THREE.LoopOnce,item.loop?Infinity:1);
+ action.clampWhenFinished=true;action.fadeIn(.2).play();threeEngine.activeAction=action;
+ proceduralMotion=null;status.textContent="Clip online in riproduzione: "+(item.label||item.name);
+ return true;
+}
+async function findAndPlayOnlineMotion(query){
+ const status=$("avatarState");status.textContent="Cerco online una clip per: "+query;
+ const catalog=await getOnlineMotionCatalog();
+ const ranked=rankOnlineMotion(query,catalog);
+ if(!ranked.length)throw new Error("Nessuna clip trovata nel catalogo pubblico per questa richiesta");
+ let lastError;
+ for(const candidate of ranked.slice(0,5)){
+  try{await playOnlineMotion(candidate);return candidate;}
+  catch(e){lastError=e;console.warn("Clip online non compatibile:",candidate.name,e);}
+ }
+ throw new Error("Ho trovato clip, ma nessuna delle prime 5 è compatibile: "+(lastError?.message||"retarget non riuscito"));
+}
+
 let proceduralMotion=null;
 function normBone(n){return String(n||"").toLowerCase().replace(/^mixamorig/,"").replace(/[^a-z0-9]/g,"");}
 function findBone(rx){return avatarModel?.bones?.find(b=>rx.test(normBone(b.name)))||null;}
@@ -278,16 +352,14 @@ async function executeAIPlan(message){
 }
 async function runAvatarCommand(raw){
  const q=String(raw||"").trim();if(!q)return;addCallBubble(q,"me");
- const matches=searchAction(q);
- if(matches.length){
-  $("avatarState").textContent="Azione trovata: "+matches.join(" → ");
-  try{for(const name of matches.slice(0,3))await playMotion(name);addCallBubble("Azione avviata: "+matches.join(" → "),"bot");}
-  catch(e){$("avatarState").textContent="Non sono riuscito ad avviare il movimento";addCallBubble("Errore durante l'azione: "+(e?.message||"problema animazione"),"bot");}
-  return;
+ try{
+  const chosen=await findAndPlayOnlineMotion(q);
+  addCallBubble("Ho trovato e avviato la clip: "+(chosen.label||chosen.name),"bot");
+ }catch(err){
+  console.warn("Ricerca online clip fallita:",err);
+  $("avatarState").textContent="Ricerca online non riuscita";
+  addCallBubble("Non ho trovato una clip online compatibile per questo comando. "+(err?.message||""),"bot");
  }
- $("avatarState").textContent="Cerco l'azione più adatta…";
- try{await ensureTextAI();textSession.sendUserMessage("Interpreta il comando corporeo in italiano: "+q+". Cerca nel catalogo il movimento semanticamente più vicino. Rispondi OBBLIGATORIAMENTE con uno o più marcatori esatti [[LV_MOVE:nome esatto]], massimo 3. Non dire mai che hai eseguito un'azione se non hai emesso un marcatore. Se nessuna azione è adatta, spiega il limite. Catalogo: Walk, Slow Walk, Brisk Walk, Jog, Run, Sprint, Walk Backward, Strafe Left, Strafe Right, Crouch Walk, Turn Left 90, Turn Right 90, Turn 180, Walk Start, Walk Stop, Idle, Breathing Idle, Look Around, Weight Shift, Arms Crossed, Hands On Hips, Bored, Tired, Nervous, Phone Idle, Wave, Point, Nod, Shake Head, Shrug, Clap, Beckon, Talking 1, Talking 2, Talking 3, Thumbs Up, Salute, Bow, Jump In Place, Running Jump, Fall Loop, Land, Ladder Climb Up, Ladder Climb Down, Climb Ledge, Vault, Crawl, Army Crawl, Sit Down, Sitting Idle, Sitting Talk, Typing, Stand Up, Sitting On Ground, Lie Down, Sleeping, Get Up, Kneel Down, Kneeling Idle, Pick Up, Put Down, Carry Idle, Carry Walk, Push, Pull, Open Door, Press Button, Throw, Drink, Eat, Phone Call, Fight Idle, Punch, Punch Combo, Front Kick, Roundhouse Kick, Block, Dodge, Hit Front, Hit Back, Knock Down, Death Backward, Death Forward, Sword Idle, Sword Slash, Sword Thrust, Sword Block, Pistol Idle, Pistol Aim, Pistol Shoot, Pistol Reload, Rifle Idle, Rifle Aim, Rifle Shoot, Rifle Reload, Bow Draw, Bow Shoot, Push Up, Sit Up, Squat, Lunge, Plank, Jumping Jacks, Stretch, Kick Ball, Basketball Shot, Swim, Jump Rope, Dance Groove, Dance Side Step, Dance Point, Dance Bounce, Dance Twist, Dance Sway, Dance Shuffle, Cheer, Celebrate, Angry, Sad, Scared, Laugh, Victory, Defeat, Jump Down, Forward Roll, Landing Roll, Run Slide, Dive Forward, Sneak Walk, Limp Walk, Injured Idle, Stagger Back, Hit Head, Lying Hurt, Get Up From Belly, Death Collapse, Death Spin, Death Blast Back, Zombie Walk, Zombie Idle, Zombie Attack, Hands Up, Surrender.");}
- catch(e){$("avatarState").textContent="AI non connessa";addCallBubble("Connessione AI non riuscita: "+(e?.message||"controlla internet"),"bot");}
 }
 async function ensureTextAI(){
  if(textSession&&textSessionCharacter===selected.id)return textSession;
