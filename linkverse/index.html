@@ -344,10 +344,10 @@ async function playMotion(name){
 
 function addCallBubble(text,who){const d=document.createElement("div");d.className="call-message "+who;d.textContent=text;const box=$("callMessages");if(box){box.append(d);box.scrollTop=box.scrollHeight;}}
 async function executeAIPlan(message){
- let t=String(message||"");const rx=/\[\[LV_MOVE:([^\]]{1,40})\]\]/gi;let m,found=[];
- while((m=rx.exec(t))!==null){const clip=m[1].trim();if(motionGroupByName[clip.toLowerCase()]||threeEngine?.actions?.[clip])found.push(clip);t=t.replace(m[0],"");}
- for(const clip of found.slice(0,4)){try{await playMotion(clip);}catch(e){console.warn("Motion failed",clip,e);addCallBubble("Il movimento "+clip+" non è stato caricato: "+(e?.message||"errore asset"),"bot");}}
- if(found.length)$("avatarState").textContent="Eseguito: "+found.join(" → ");
+ let t=String(message||"");const srx=/\[\[LV_SEARCH:([^\]]{1,160})\]\]/i;const sm=t.match(srx);
+ if(sm){t=t.replace(sm[0],"");try{const item=await findAndPlayOnlineMotion(sm[1]);addCallBubble("Clip trovata online e avviata: "+(item.label||item.name),"bot");}catch(e){addCallBubble("Ricerca online senza clip compatibile: "+(e?.message||"errore"),"bot");}}
+ const rx=/\[\[LV_MOVE:([^\]]{1,40})\]\]/gi;let m,found=[];while((m=rx.exec(t))!==null){const clip=m[1].trim();if(motionGroupByName[clip.toLowerCase()]||threeEngine?.actions?.[clip])found.push(clip);t=t.replace(m[0],"");}
+ for(const clip of found.slice(0,4)){try{await playMotion(clip);}catch(e){console.warn("Motion failed",clip,e);}}if(found.length)$("avatarState").textContent="Eseguito: "+found.join(" → ");
  const out=t.trim();if(out){if($("call").classList.contains("active"))addCallBubble(out,"bot");else if($("chat").classList.contains("active"))addBubble(out,"bot");}
 }
 async function runAvatarCommand(raw){
@@ -356,9 +356,9 @@ async function runAvatarCommand(raw){
   const chosen=await findAndPlayOnlineMotion(q);
   addCallBubble("Ho trovato e avviato la clip: "+(chosen.label||chosen.name),"bot");
  }catch(err){
-  console.warn("Ricerca online clip fallita:",err);
-  $("avatarState").textContent="Ricerca online non riuscita";
-  addCallBubble("Non ho trovato una clip online compatibile per questo comando. "+(err?.message||""),"bot");
+  console.warn("Ricerca diretta online non riuscita:",err);
+  try{$("avatarState").textContent="Interpreto il movimento e preparo una nuova ricerca online…";await ensureTextAI();textSession.sendUserMessage("Traduci questa richiesta in 2-6 parole chiave inglesi concrete da cercare nel catalogo pubblico di animazioni 3D: "+q+". Non affermare di aver eseguito nulla. Rispondi esclusivamente così: [[LV_SEARCH:parole chiave inglesi]]");}
+  catch(e){$("avatarState").textContent="Ricerca online non disponibile";addCallBubble("Non riesco a interrogare il catalogo o l AI: "+(e?.message||""),"bot");}
  }
 }
 async function ensureTextAI(){
@@ -366,7 +366,7 @@ async function ensureTextAI(){
  if(textSession){try{await textSession.endSession();}catch{}textSession=null;}
  const {Conversation}=await import("https://cdn.jsdelivr.net/npm/@elevenlabs/client/+esm");
  textSession=await Conversation.startSession({agentId:AGENT_ID,textOnly:true,overrides:{conversation:{textOnly:true}},onConnect:()=>{$("chatStatus").textContent="AI connessa";$("avatarState").textContent="AI connessa · scrivi un comando";},onDisconnect:()=>{$("chatStatus").textContent="AI disconnessa";},onError:e=>{const msg=e?.message||"errore di connessione";if($("call").classList.contains("active"))addCallBubble("Errore AI: "+msg,"bot");else addBubble("Errore AI: "+msg,"bot");},onMessage:m=>{const source=m?.source;const raw=typeof m==="string"?m:(m?.message||m?.text||m?.agent_response||m?.response||"");if(raw&&source!=="user"&&source!=="human")executeAIPlan(raw);}});
- textSessionCharacter=selected.id;textSession.sendContextualUpdate("PERSONAGGIO ATTIVO: "+selected.name+". Categoria: "+selected.cat+". Personalità: "+selected.tag+". Storia: "+selected.desc+". Parla in italiano e resta nel personaggio. Per i comandi corporei, scegli clip esatte dal catalogo di 143 movimenti inviato dall'interfaccia e inserisci i marcatori [[LV_MOVE:nome clip]]. Puoi comporre più clip in sequenza. Non inventare clip e non dichiarare azioni non eseguite.");return textSession;
+ textSessionCharacter=selected.id;textSession.sendContextualUpdate("PERSONAGGIO ATTIVO: "+selected.name+". Categoria: "+selected.cat+". Personalità: "+selected.tag+". Storia: "+selected.desc+". Parla in italiano e resta nel personaggio. Per i comandi corporei, traduci le richieste in parole chiave inglesi da cercare nel catalogo online e rispondi con [[LV_SEARCH:parole chiave]]. Non dichiarare mai di aver eseguito un movimento. Le clip vengono scaricate e retargettate sullo scheletro del personaggio.");return textSession;
 }
 const originalRender=render;
 render=function(){originalRender();document.querySelectorAll(".card-call").forEach(b=>b.onclick=e=>{e.stopPropagation();const all=[...chars,...JSON.parse(localStorage.getItem("lv_custom")||"[]")];const c=all.find(x=>x.id===b.dataset.callId);if(c){selected=c;openVideoCall();}});};
