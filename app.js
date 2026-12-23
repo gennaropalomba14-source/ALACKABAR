@@ -138,54 +138,174 @@ function removeFriend(i) {
   updateFriends();
 }
 
-// ---------------- STANZE ----------------
+// ---------------- CONNESSIONE SUPABASE ----------------
+
+let supabaseUser = null;
+let supabaseAuthPromise = null;
+let roomChannel = null;
+
+async function ensureSupabaseUser() {
+  if (supabaseUser) return supabaseUser;
+  if (!window.supabaseClient) {
+    throw new Error("Connessione Supabase non caricata. Ricarica il sito.");
+  }
+  if (!supabaseAuthPromise) {
+    supabaseAuthPromise = (async () => {
+      let { data, error } = await window.supabaseClient.auth.getSession();
+      if (error) throw error;
+
+      if (!data.session) {
+        const signed = await window.supabaseClient.auth.signInAnonymously();
+        if (signed.error) throw signed.error;
+        data = { session: signed.data.session };
+      }
+
+      supabaseUser = data.session.user;
+      startRoomRealtime();
+      return supabaseUser;
+    })().catch(error => {
+      supabaseAuthPromise = null;
+      throw error;
+    });
+  }
+  return supabaseAuthPromise;
+}
+
+function showSupabaseError(error) {
+  const message = error && error.message ? error.message : String(error);
+  console.error("ALACKABAR / Supabase:", error);
+  if (/anonymous|provider|disabled/i.test(message)) {
+    notify("Attiva Anonymous Sign-Ins in Supabase: Authentication → Sign In / Providers → Anonymous.");
+  } else {
+    notify("Errore Supabase: " + message);
+  }
+}
+
+function startRoomRealtime() {
+  if (roomChannel || !window.supabaseClient || !supabaseUser) return;
+
+  roomChannel = window.supabaseClient
+    .channel("alackabar-live-rooms-" + supabaseUser.id)
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "alack_room_players",
+      filter: "user_id=eq." + supabaseUser.id
+    }, () => loadRooms())
+    .on("postgres_changes", {
+      event: "*",
+      schema: "public",
+      table: "alack_rooms"
+    }, () => loadRooms())
+    .subscribe();
+}
+
+async function loadRooms() {
+  const list = $("roomList");
+  if (!window.supabaseClient) return;
+
+  try {
+    const user = await ensureSupabaseUser();
+    const client = window.supabaseClient;
+
+    const membership = await client
+      .from("alack_room_players")
+      .select("room_id, player_name")
+      .eq("user_id", user.id);
+
+    if (membership.error) throw membership.error;
+
+    const roomIds = [...new Set((membership.data || []).map(row => row.room_id))];
+    if (!roomIds.length) {
+      rooms = [];
+      updateRooms();
+      return;
+    }
+
+    const roomResult = await client
+      .from("alack_rooms")
+      .select("id, code, owner_name, bots, created_at")
+      .in("id", roomIds);
+
+    if (roomResult.error) throw roomResult.error;
+
+    rooms = (roomResult.data || []).map(room => ({
+      id: room.id,
+      code: room.code,
+      owner: room.owner_name,
+      players: (membership.data || [])
+        .filter(player => player.room_id === room.id)
+        .map(player => player.player_name),
+      bots: room.bots || 0
+    }));
+    updateRooms();
+  } catch (error) {
+    showSupabaseError(error);
+  }
+}
+
+// ---------------- STANZE MULTIPLAYER ONLINE ----------------
 
 function renderRooms() {
   modal("🏠 STANZE", `
-    <p>Crea una stanza o entra con un codice.</p>
+    <p>Le stanze sono online: condividi il codice con i tuoi amici.</p>
     <button onclick="createRoom()">＋ CREA STANZA</button>
-    <input id="roomCode" placeholder="Codice stanza">
-    <button onclick="joinRoom()">ENTRA</button>
+    <input id="roomCode" placeholder="Codice stanza" maxlength="8" autocapitalize="characters">
+    <button onclick="joinRoom()">ENTRA CON CODICE</button>
     <h3>Le mie stanze</h3>
-    <div id="roomList"></div>
+    <div id="roomList"><p>Caricamento stanze...</p></div>
   `);
 
-  updateRooms();
+  loadRooms();
 }
 
-function createRoom() {
-  const code = Math.random().toString(36)
-    .substring(2, 7).toUpperCase();
+async function createRoom() {
+  try {
+    const user = await ensureSupabaseUser();
+    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const result = await window.supabaseClient.rpc("alack_create_room", {
+      p_code: code,
+      p_owner_name: profile.name,
+      p_bots: 3
+    });
 
-  rooms.push({
-    code,
-    owner: profile.name,
-    players: [profile.name],
-    bots: 3
-  });
-
-  save("alack_rooms", rooms);
-  renderRooms();
-  notify("Stanza creata: " + code);
+    if (result.error) throw result.error;
+    await loadRooms();
+    renderRooms();
+    notify("Stanza online creata: " + code);
+  } catch (error) {
+    showSupabaseError(error);
+  }
 }
 
-function joinRoom() {
-  const code = $("roomCode").value.trim().toUpperCase();
+async function joinRoom() {
+  const input = $("roomCode");
+  if (!input) {
+    modal("ENTRA IN UNA STANZA", `
+      <p>Inserisci il codice che ti ha inviato un amico.</p>
+      <input id="roomCode" placeholder="Codice stanza" maxlength="8" autocapitalize="characters">
+      <button onclick="joinRoom()">ENTRA</button>
+    `);
+    return;
+  }
 
+  const code = input.value.trim().toUpperCase();
   if (!code) return notify("Inserisci un codice.");
 
-  const room = rooms.find(r => r.code === code);
+  try {
+    await ensureSupabaseUser();
+    const result = await window.supabaseClient.rpc("alack_join_room", {
+      p_code: code,
+      p_player_name: profile.name
+    });
 
-  if (!room) {
-    return notify("Stanza non trovata su questo dispositivo.");
+    if (result.error) throw result.error;
+    await loadRooms();
+    renderRooms();
+    notify("Sei entrato nella stanza " + code + "!");
+  } catch (error) {
+    showSupabaseError(error);
   }
-
-  if (!room.players.includes(profile.name)) {
-    room.players.push(profile.name);
-  }
-
-  save("alack_rooms", rooms);
-  renderRooms();
 }
 
 function updateRooms() {
@@ -193,16 +313,30 @@ function updateRooms() {
   if (!list) return;
 
   list.innerHTML = rooms.length
-    ? rooms.map(r => `
+    ? rooms.map(room => `
       <div class="game-card">
-        <b>Stanza ${r.code}</b>
-        <p>Creatore: ${escapeText(r.owner)}</p>
-        <p>Giocatori: ${r.players.length}</p>
-        <p>🤖 ${r.bots} BOT disponibili</p>
-        <button onclick="copyRoom('${r.code}')">COPIA CODICE</button>
+        <b>Stanza ${escapeText(room.code)}</b>
+        <p>Creatore: ${escapeText(room.owner)}</p>
+        <p>Giocatori: ${room.players.length}</p>
+        <p>🤖 ${room.bots} BOT disponibili</p>
+        <p>Partecipanti: ${room.players.map(escapeText).join(", ")}</p>
+        <button onclick="copyRoom('${escapeText(room.code)}')">COPIA CODICE</button>
+        <button onclick="leaveRoom()">ESCI DALLA STANZA</button>
       </div>
     `).join("")
-    : "<p>Nessuna stanza creata.</p>";
+    : "<p>Non partecipi ancora a nessuna stanza.</p>";
+}
+
+async function leaveRoom() {
+  try {
+    await ensureSupabaseUser();
+    const result = await window.supabaseClient.rpc("alack_leave_room");
+    if (result.error) throw result.error;
+    await loadRooms();
+    notify("Hai lasciato la stanza.");
+  } catch (error) {
+    showSupabaseError(error);
+  }
 }
 
 function copyRoom(code) {
@@ -214,6 +348,11 @@ function copyRoom(code) {
     notify("Codice: " + code);
   }
 }
+
+// Avvia la sessione anonima senza chiedere registrazione.
+window.addEventListener("load", () => {
+  ensureSupabaseUser().catch(showSupabaseError);
+});
 
 // ---------------- PROFILO ----------------
 
