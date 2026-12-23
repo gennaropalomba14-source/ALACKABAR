@@ -144,8 +144,20 @@ async function loadSelectedHuman(THREE){
  if(c.model)c.scene.remove(c.model);
  const root=gltf.scene;root.position.set(0,0,0);root.rotation.set(0,0,0);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material)o.material.side=THREE.DoubleSide;}});
- const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());root.scale.setScalar(1.78/Math.max(size.y,.01));
- const scaledBox=new THREE.Box3().setFromObject(root);root.position.y=-scaledBox.min.y;c.scene.add(root);
+ root.updateMatrixWorld(true);
+ const initialBox=new THREE.Box3().setFromObject(root),initialSize=initialBox.getSize(new THREE.Vector3());
+ const targetHeight=1.52;
+ root.scale.setScalar(targetHeight/Math.max(initialSize.y,.01));
+ root.updateMatrixWorld(true);
+ const fittedBox=new THREE.Box3().setFromObject(root);
+ root.position.y-=fittedBox.min.y;
+ root.updateMatrixWorld(true);
+ const finalBox=new THREE.Box3().setFromObject(root),finalSize=finalBox.getSize(new THREE.Vector3());
+ const center=finalBox.getCenter(new THREE.Vector3());
+ c.camera.position.set(0,Math.max(.95,finalSize.y*.62),5.25);
+ c.camera.lookAt(center.x,Math.max(.72,center.y),center.z);
+ c.camera.fov=34;c.camera.updateProjectionMatrix();
+ c.scene.add(root);
  c.model=root;c.mixer=new THREE.AnimationMixer(root);c.actions={};for(const clip of gltf.animations)c.actions[clip.name]=c.mixer.clipAction(clip);
  avatarModel={root,modelId,clips:gltf.animations};c.activeAction=null;playNativeMove("Idle");
 }
