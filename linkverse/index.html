@@ -98,7 +98,7 @@ async function openVideoCall(){
 async function initAvatar3D(){
  const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
  const canvas=$("avatar3d"), stage=canvas.parentElement;
- if(threeEngine){threeEngine.renderer.dispose();stage.removeChild(threeEngine.renderer.domElement);threeEngine=null;}
+ if(threeEngine){return;}
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x121020);
  scene.fog=new THREE.Fog(0x121020,8,18);
  const camera=new THREE.PerspectiveCamera(35,stage.clientWidth/stage.clientHeight,.1,100);camera.position.set(0,2.1,7.8);camera.lookAt(0,1.35,0);
@@ -128,7 +128,7 @@ async function initAvatar3D(){
  const armL=new THREE.Group(),armR=new THREE.Group();shoulderL.add(armL);shoulderR.add(armR);
  const upperL=new THREE.Mesh(new THREE.CylinderGeometry(.095,.12,.43,16),outfit);upperL.position.y=-.25;upperL.castShadow=true;armL.add(upperL);
  const foreL=new THREE.Group();foreL.position.y=-.48;armL.add(foreL);const foreMeshL=new THREE.Mesh(new THREE.CylinderGeometry(.065,.085,.4,16),skin);foreMeshL.position.y=-.2;foreMeshL.castShadow=true;foreL.add(foreMeshL);ball(foreL,"hand",[0,-.42,0],[.09,.1,.09],skin);
- const upperR=upperL.clone();upperR.position.y=-.25;armR.add(upperR);const foreR=new THREE.Group();foreR.position.y=-.48;armR.add(foreR);const foreMeshR=foreMeshL.clone();foreMeshR.position.y=-.2;armR.add;foreR.add(foreMeshR);ball(foreR,"hand",[0,-.42,0],[.09,.1,.09],skin);
+ const upperR=upperL.clone();upperR.position.y=-.25;armR.add(upperR);const foreR=new THREE.Group();foreR.position.y=-.48;armR.add(foreR);const foreMeshR=foreMeshL.clone();foreMeshR.position.y=-.2;foreR.add(foreMeshR);ball(foreR,"hand",[0,-.42,0],[.09,.1,.09],skin);
  const legL=new THREE.Group(),legR=new THREE.Group();legL.position.set(-.19,-.12,0);legR.position.set(.19,-.12,0);hips.add(legL,legR);
  function makeLeg(g){const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.48,16),dark);thigh.position.y=-.25;thigh.castShadow=true;g.add(thigh);const knee=new THREE.Group();knee.position.y=-.49;g.add(knee);ball(knee,"knee",[0,0,0],[.12,.12,.12],dark);const shin=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.48,16),dark);shin.position.y=-.25;shin.castShadow=true;knee.add(shin);const foot=ball(knee,"shoe",[0,-.5,.1],[.13,.08,.23],white);return {thigh,knee,foot};}
  const lLeg=makeLeg(legL),rLeg=makeLeg(legR);
