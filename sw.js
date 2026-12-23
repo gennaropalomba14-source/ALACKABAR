@@ -1,12 +1,13 @@
 
-const CACHE = "alackabar-v5";
+const CACHE = "alackabar-v6";
 
 const FILES = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
-  "./manifest.json"
+  "./manifest.json",
+  "./icon.svg"
 ];
 
 self.addEventListener("install", event => {
