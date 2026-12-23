@@ -952,3 +952,12 @@ function setupOnlineDrawing(){
   c.onpointerup=()=>{active=false;if(points.length>1)sendOnlineAction("stroke",{color:drawingColor,points});};
 }
 function leaveOnlineGame(){stopOnlineChannel();alackSession=null;game=null;closeModal();notify("Sei uscito dalla visualizzazione della partita.");}
+
+
+function startRoomRealtime() {
+  if(roomChannel || !window.supabaseClient || !supabaseUser)return;
+  roomChannel=window.supabaseClient.channel("alackabar-live-rooms-v2-"+supabaseUser.id)
+    .on("postgres_changes",{event:"*",schema:"public",table:"alack_room_players"},()=>loadRooms())
+    .on("postgres_changes",{event:"*",schema:"public",table:"alack_rooms"},()=>loadRooms())
+    .subscribe();
+}
