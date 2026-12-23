@@ -881,10 +881,12 @@ async function openGame(name) {
   if(name==="Who’s the Spy")name="Who's the Spy";
   if(!alackGameKeys[name])return notify("Gioco non disponibile.");
   if(!alackSelectedRoom)return notify("Prima apri STANZE e seleziona una stanza.");
-  if(alackSelectedRoom.players.length<2)return notify("Servono almeno 2 telefoni nella stanza per iniziare.");
-  if(alackSelectedRoom.players.length>4)return notify("Il limite è di 4 giocatori per partita.");
   try{
     await ensureSupabaseUser();
+    await loadRooms();
+    alackSelectedRoom=rooms.find(r=>r.id===alackSelectedRoom.id)||alackSelectedRoom;
+    if(alackSelectedRoom.players.length<2)return notify("Servono almeno 2 telefoni nella stanza per iniziare.");
+    if(alackSelectedRoom.players.length>4)return notify("Il limite è di 4 giocatori per partita.");
     const client=window.supabaseClient;
     let q=await client.from("alack_game_sessions").select("*")
       .eq("room_id",alackSelectedRoom.id).eq("status","playing")
