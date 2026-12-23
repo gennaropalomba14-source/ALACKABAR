@@ -4,6 +4,32 @@ const $ = id => document.getElementById(id);
 let toastTimer;
 let game = null;
 
+// Piccoli effetti sonori generati direttamente nel browser: nessun file esterno.
+let audioContext = null;
+function playSound(kind = "tap") {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    audioContext = audioContext || new AudioCtx();
+    if (audioContext.state === "suspended") audioContext.resume();
+    const now = audioContext.currentTime;
+    const presets = {tap:[520,0.045,"sine"],success:[760,0.16,"triangle"],pop:[390,0.08,"sine"],dice:[240,0.12,"square"],win:[880,0.28,"triangle"]};
+    const [freq,duration,type] = presets[kind] || presets.tap;
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq,now);
+    if (kind === "win" || kind === "success") osc.frequency.exponentialRampToValueAtTime(freq*1.35,now+duration);
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.exponentialRampToValueAtTime(0.09,now+0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);
+    osc.connect(gain); gain.connect(audioContext.destination);
+    osc.start(now); osc.stop(now+duration+0.02);
+  } catch (_) {}
+}
+document.addEventListener("pointerdown", e => {
+  if (e.target.closest("button,.games article")) playSound("tap");
+}, {passive:true});
+
 const get = (key, fallback) => {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -449,7 +475,8 @@ function openGame(name) {
     target: Math.floor(Math.random() * 5) + 1,
     bot: Math.floor(Math.random() * 5) + 1,
     number: Math.floor(Math.random() * 30) + 1,
-    spy: Math.floor(Math.random() * 3) + 1
+    spy: Math.floor(Math.random() * 3) + 1,
+    hideX: 1, hideY: 1, seekerX: 0, seekerY: 0, isHidden: false
   };
 
   renderGame();
@@ -462,11 +489,20 @@ function renderGame(message = "") {
 
   if (game.name === "Guess My Drawing") {
     extra = `
-      <canvas id="drawing" width="600" height="300"
-        style="width:100%;background:white;border-radius:12px;touch-action:none">
-      </canvas>
-      <button onclick="clearDrawing()">CANCELLA</button>
-      <button onclick="botGuess()">INDOVINA BOT</button>
+      <p>È il tuo turno! Disegna sul foglio: gli altri devono indovinare.</p>
+      <div class="draw-tools">
+        <button onclick="setDrawColor('#25134b')">🖊️</button>
+        <button onclick="setDrawColor('#ff4f9a')">💗</button>
+        <button onclick="setDrawColor('#2388ff')">💙</button>
+        <button onclick="setDrawColor('#24b879')">💚</button>
+        <button onclick="setDrawColor('#ffad32')">🟠</button>
+        <button onclick="setDrawColor('#ffffff')">Gomma</button>
+        <button onclick="clearDrawing()">Pulisci</button>
+      </div>
+      <canvas id="drawing" width="600" height="330"></canvas>
+      <p>Parola segreta: <b id="drawWord">SOLE</b></p>
+      <input id="drawGuess" placeholder="Scrivi cosa hai disegnato">
+      <button onclick="checkDrawingGuess()">INVIA RISPOSTA</button>
     `;
   } else if (game.name === "Ludo") {
     extra = `<button onclick="rollDice()">🎲 LANCIA DADO</button>`;
@@ -479,9 +515,18 @@ function renderGame(message = "") {
       <button onclick="drawNumber()">ESTRAI NUMERO</button>
     `;
   } else if (game.name === "Hide & Seek") {
-    extra = [1,2,3,4,5].map(n =>
-      `<button onclick="chooseRoom(${n})">STANZA ${n}</button>`
-    ).join("");
+    extra = `
+      <p>Muoviti sulla mappa, scegli un nascondiglio e prova a non farti trovare!</p>
+      <div id="hideStatus" class="game-card">Sei il giocatore rosa. Raggiungi un nascondiglio.</div>
+      <div class="hide-map" id="hideMap"></div>
+      <div class="move-controls">
+        <span></span><button onclick="moveHider(0,-1)">⬆️</button><span></span>
+        <button onclick="moveHider(-1,0)">⬅️</button><button onclick="moveHider(0,0)">🙈</button><button onclick="moveHider(1,0)">➡️</button>
+        <span></span><button onclick="moveHider(0,1)">⬇️</button><span></span>
+      </div>
+      <button onclick="hideNow()">NASCONDITI QUI</button>
+      <button onclick="seekNow()">CERCA I GIOCATORI</button>
+    `;
   } else if (game.name === "Mic Grab") {
     extra = `
       <p id="quizQuestion"></p>
@@ -517,6 +562,7 @@ function renderGame(message = "") {
   `);
 
   if (game.name === "Guess My Drawing") setupDrawing();
+  if (game.name === "Hide & Seek") renderHideMap();
 
   if (game.name === "Mic Grab") {
     const q = games[game.name].questions[game.round % 3];
@@ -595,12 +641,26 @@ function answerQuiz() {
   }
 }
 
+let drawingColor = "#25134b";
+const drawingWord = "SOLE";
+function setDrawColor(color) { drawingColor = color; }
+function checkDrawingGuess() {
+  const guess = ($("drawGuess")?.value || "").trim().toLowerCase();
+  if (guess === drawingWord.toLowerCase()) {
+    game.score += 3;
+    playSound("success");
+    renderGame("🎉 Esatto! Hai indovinato il disegno.");
+  } else {
+    renderGame("Non è ancora la risposta giusta. Riprova!");
+  }
+}
 function setupDrawing() {
   const c = $("drawing");
   const ctx = c.getContext("2d");
   ctx.lineWidth = 8;
   ctx.lineCap = "round";
-  ctx.strokeStyle = "#25134b";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = drawingColor;
 
   let active = false;
 
@@ -617,6 +677,7 @@ function setupDrawing() {
     const p = point(e);
     ctx.beginPath();
     ctx.moveTo(p[0],p[1]);
+    ctx.strokeStyle = drawingColor;
     c.setPointerCapture(e.pointerId);
   };
 
@@ -635,6 +696,52 @@ function clearDrawing() {
   if (c) c.getContext("2d").clearRect(0,0,c.width,c.height);
 }
 
+// Nascondino giocabile in locale: movimento su una piccola mappa.
+function renderHideMap() {
+  const map = $("hideMap");
+  if (!map || !game) return;
+  const cells = Array.from({length:9},(_,i) => {
+    const occupied = game.hideX + game.hideY*3 === i;
+    const seeker = game.seekerX + game.seekerY*3 === i;
+    const hidden = game.isHidden && occupied;
+    return `<div class="hide-cell ${occupied ? "you" : ""} ${hidden ? "hidden" : ""}">${hidden ? "🌳" : occupied ? "🧍" : seeker ? "🤖" : ["🪨","🌲","🏠","🌿","🪵","🌳","🏡","🌲","🪨"][i]}</div>`;
+  }).join("");
+  map.innerHTML = cells;
+}
+function moveHider(dx,dy) {
+  if (!game) return;
+  game.hideX = Math.max(0,Math.min(2,game.hideX+dx));
+  game.hideY = Math.max(0,Math.min(2,game.hideY+dy));
+  game.isHidden = false;
+  renderHideMap();
+  const status = $("hideStatus");
+  if (status) status.textContent = "Ti sei spostato! Trova un nascondiglio.";
+}
+function hideNow() {
+  if (!game) return;
+  game.isHidden = true;
+  playSound("pop");
+  renderHideMap();
+  const status = $("hideStatus");
+  if (status) status.textContent = "🙈 Sei nascosto! Ora il cercatore prova a trovarti.";
+}
+function seekNow() {
+  if (!game) return;
+  const found = game.isHidden && Math.random() > 0.55;
+  if (found) {
+    playSound("pop");
+    game.isHidden = false;
+    renderHideMap();
+    const status = $("hideStatus");
+    if (status) status.textContent = "🤖 Il cercatore ti ha trovato! Spostati e nasconditi di nuovo.";
+  } else {
+    game.score += 1;
+    playSound("success");
+    const status = $("hideStatus");
+    if (status) status.textContent = "😎 Non ti ha trovato! Hai guadagnato un punto.";
+  }
+}
+
 function botGuess() {
   finishGame(true, "I BOT hanno provato a indovinare il tuo disegno! 🎨");
 }
@@ -643,7 +750,7 @@ function finishGame(won, message) {
   if (!game) return;
 
   profile.played++;
-  if (won) profile.wins++;
+  if (won) { profile.wins++; playSound("win"); }
   save("alack_profile", profile);
 
   modal("🏆 PARTITA TERMINATA", `
