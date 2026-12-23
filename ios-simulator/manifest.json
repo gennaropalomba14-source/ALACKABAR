@@ -1,0 +1,19 @@
+{
+  "name": "iOS Simulator – iPhone Pro",
+  "short_name": "iOS Simulator",
+  "description": "Simulatore web interattivo di un'interfaccia mobile ispirata a iOS.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090e1b",
+  "theme_color": "#111827",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
