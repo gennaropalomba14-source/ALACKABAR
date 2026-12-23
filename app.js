@@ -961,5 +961,11 @@ function startRoomRealtime() {
   roomChannel=window.supabaseClient.channel("alackabar-live-rooms-v2-"+supabaseUser.id)
     .on("postgres_changes",{event:"*",schema:"public",table:"alack_room_players"},()=>loadRooms())
     .on("postgres_changes",{event:"*",schema:"public",table:"alack_rooms"},()=>loadRooms())
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"alack_game_sessions"},payload=>{
+      const row=payload.new;
+      if(alackSelectedRoom && row.room_id===alackSelectedRoom.id && !alackSession){
+        enterOnlineSession(row,alackGameLabels[row.game_key]||"Who's the Spy").catch(showSupabaseError);
+      }
+    })
     .subscribe();
 }
