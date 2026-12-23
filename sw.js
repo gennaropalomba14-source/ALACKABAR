@@ -1,5 +1,5 @@
 
-const CACHE = "alackabar-v4";
+const CACHE = "alackabar-v5";
 
 const FILES = [
   "./",
