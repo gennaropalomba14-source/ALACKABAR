@@ -1067,3 +1067,42 @@ function stampDrawingSticker(sticker){
   const ctx=c.getContext("2d");ctx.font="54px sans-serif";ctx.fillText(sticker,Math.random()*Math.max(1,c.width-60),Math.random()*Math.max(1,c.height-60)+55);
   sendOnlineAction("sticker",{sticker,x:Math.random(),y:Math.random()});
 }
+
+
+const alackApplyBase=applyOnlineEvent;
+applyOnlineEvent=function(row){
+  alackApplyBase(row);
+  const a=row?.payload?.action||{},data=a.data||{},uid=row?.user_id;
+  if(!alackOnlineState.avatars)alackOnlineState.avatars={};
+  if(!alackOnlineState.stickers)alackOnlineState.stickers=[];
+  if(a.type==="avatar"&&uid)alackOnlineState.avatars[uid]=data.avatar||"🧍";
+  if(a.type==="sticker")alackOnlineState.stickers.push({uid,sticker:data.sticker||"⭐",x:Number(data.x??.5),y:Number(data.y??.5)});
+  if(game&&alackSession&&row.session_id===alackSession.id){
+    if(game.name==="Hide & Seek")renderHideWorld();
+    if(game.name==="Guess My Drawing")setupOnlineDrawing();
+  }
+};
+const alackSetupDrawingBase=setupOnlineDrawing;
+setupOnlineDrawing=function(){
+  alackSetupDrawingBase();
+  const c=$("drawing");if(!c)return;
+  const ctx=c.getContext("2d");
+  (alackOnlineState.stickers||[]).forEach(s=>{
+    if(!s.x&&!s.y)return;
+    ctx.font="48px sans-serif";
+    ctx.fillText(s.sticker,s.x*c.width,s.y*c.height);
+  });
+  const canvas=c;
+  let active=false,points=[];
+  const point=e=>{const r=canvas.getBoundingClientRect();return [Math.round((e.clientX-r.left)*canvas.width/r.width),Math.round((e.clientY-r.top)*canvas.height/r.height)];};
+  canvas.onpointerdown=e=>{active=true;points=[point(e)];canvas.setPointerCapture(e.pointerId);};
+  canvas.onpointermove=e=>{if(!active)return;const p=point(e);points.push(p);ctx.strokeStyle=drawingColor;ctx.lineWidth=alackBrushSize;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(...points[points.length-2]);ctx.lineTo(...p);ctx.stroke();};
+  canvas.onpointerup=()=>{active=false;if(points.length>1)sendOnlineAction("stroke",{color:drawingColor,size:alackBrushSize,points});};
+};
+const alackStampBase=stampDrawingSticker;
+stampDrawingSticker=function(sticker){
+  const c=$("drawing");if(!c)return;
+  const x=.12+Math.random()*.72,y=.15+Math.random()*.68;
+  const ctx=c.getContext("2d");ctx.font="54px sans-serif";ctx.fillText(sticker,x*c.width,y*c.height);
+  sendOnlineAction("sticker",{sticker,x,y});
+};
