@@ -1,75 +1,22 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#21104b">
-<title>ALACKABAR</title>
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ALACKABAR">
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100b10"><meta name="description" content="VELVET — spazio privato per creator e community, accesso su invito.">
+<title>VELVET — Private Club</title><link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="logo">A<span> LACKABAR</span></div>
-  <div class="header-actions"><button id="pwaInstallBtn" class="install-app-btn" hidden>⬇️ Installa</button><div class="coins">🪙 1.250</div></div>
-</header>
-
+<header class="topbar"><a class="wordmark" href="#">VELVET<span>.</span></a><div class="top-actions"><span class="private-label">PRIVATE COMMUNITY</span><button class="outline small" id="openInvite">Accedi</button></div></header>
+<main>
 <section class="hero">
-  <div class="hero-glow"></div>
-  <div class="eyebrow">✨ IL TUO MONDO, LE TUE REGOLE</div>
-  <h1>La festa<br>inizia <span>qui.</span></h1>
-  <p>Entra in una stanza, raduna gli amici e scegli la prossima sfida.</p>
-  <div class="hero-actions">
-    <button onclick="createRoom()">＋ CREA STANZA</button>
-    <button class="secondary" onclick="joinRoom()">HO UN CODICE</button>
-  </div>
-  <div class="hero-foot"><span>🟢 Stanze online</span><span>🎮 8 giochi da provare</span></div>
+<div class="hero-copy"><p class="eyebrow">A PRIVATE WORLD</p><h1>Entra nel<br><em>tuo spazio.</em></h1><p class="intro">Una community riservata per creator e persone invitate. Scopri profili, contenuti e nuove connessioni in un ambiente curato.</p><div class="hero-buttons"><button class="primary" id="heroInvite">Richiedi accesso <span>↗</span></button><a class="text-link" href="#about">Scopri VELVET ↓</a></div><p class="fine">18+ · Accesso riservato · Rispetto e consenso</p></div>
+<div class="hero-art" aria-label="Composizione astratta color bordeaux"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="art-card"><span>V</span><small>THE PRIVATE CLUB</small></div><div class="art-caption">EST. 2026&nbsp; / &nbsp;BY INVITATION</div></div>
 </section>
-
-<div class="section-heading"><div><small>SCOPRI E GIOCA</small><h2>Giochi per tutti</h2></div><span class="heading-spark">✦</span></div>
-<div class="game-filters"><span class="filter active">🔥 Popolari</span><span class="filter">👥 Con amici</span><span class="filter">🎨 Creativi</span></div>
-<div class="games">
-  <article onclick="openGame('Who’s the Spy')">🕵️<b>Who's the Spy</b><small>Scopri chi mente</small></article>
-  <article class="game-draw" onclick="openGame('Guess My Drawing')"><span class="game-art">🎨</span><b>Disegna & Indovina</b><small>Disegna, muoviti e fai indovinare!</small><em>CREATIVITÀ</em></article>
-  <article onclick="openGame('Ludo')">🎲<b>Ludo</b><small>Gioca con gli amici</small></article>
-  <article onclick="openGame('Space Werewolf')">🐺<b>Space Werewolf</b><small>Scopri il traditore</small></article>
-  <article onclick="openGame('Bingo')">🎯<b>Bingo</b><small>Prova la fortuna</small></article>
-  <article onclick="openGame('Mic Grab')">🎤<b>Mic Grab</b><small>La sfida musicale</small></article>
-  <article onclick="openGame('Jackaroo')">🃏<b>Jackaroo</b><small>Strategia e squadra</small></article>
-  <article class="game-hide" onclick="openGame('Hide & Seek')"><span class="game-art">🙈</span><b>Nascondino</b><small>Nasconditi e trova gli amici</small><em>NUOVO</em></article>
-</div>
-
-<section class="social">
-  <div class="social-orb">💜</div>
-  <h2>👥 La tua squadra ti aspetta</h2>
-  <p>Crea una stanza privata e invita gli amici con un codice.</p>
-  <button onclick="createRoom()">CREA LA TUA STANZA</button>
-</section>
-
-<nav>
-  <button class="nav-active" onclick="notify('Home')">⌂<small>Home</small></button>
-  <button onclick="notify('Stanze in arrivo')">♧<small>Stanze</small></button>
-  <button onclick="notify('Amici in arrivo')">♙<small>Amici</small></button>
-  <button onclick="notify('Profilo in arrivo')">☻<small>Profilo</small></button>
-</nav>
-
-<div id="toast"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
-<script src="supabase-config.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<section class="stats"><div><strong>01</strong><span>Un solo spazio</span></div><div><strong>02</strong><span>Creator indipendenti</span></div><div><strong>03</strong><span>Community selezionata</span></div></section>
+<section class="section" id="about"><p class="eyebrow">THE EXPERIENCE</p><h2>Un luogo fatto<br>per <em>connettersi.</em></h2><div class="feature-grid"><article><span>✦</span><h3>Profili creator</h3><p>Scopri le pagine dei creator, la loro presentazione e i progetti pubblicati.</p></article><article><span>◈</span><h3>Accesso su invito</h3><p>Una community pensata per membri approvati e maggiorenni.</p></article><article><span>♡</span><h3>Community rispettosa</h3><p>Regole chiare, strumenti di segnalazione e attenzione a consenso e privacy.</p></article></div></section>
+<section class="join"><p class="eyebrow">YOUR INVITATION AWAITS</p><h2>Il prossimo passo<br>è <em>un invito.</em></h2><p>Questa anteprima mostra l'identità e l'interfaccia di VELVET. L'accesso reale sarà attivato dopo il collegamento dell'autenticazione lato server.</p><button class="primary" id="joinBtn">Ho un codice invito <span>↗</span></button></section>
+</main>
+<footer><a class="wordmark" href="#">VELVET<span>.</span></a><span>© 2026 VELVET — Concept preview</span><span>18+ · Be respectful</span></footer>
+<div class="modal-backdrop" id="inviteModal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="close" id="closeModal" aria-label="Chiudi">×</button><p class="eyebrow">MEMBERS ONLY</p><h2 id="modalTitle">Accesso <em>riservato.</em></h2><p>Inserisci il tuo codice invito. In questa versione dimostrativa il codice non autentica né protegge realmente l'accesso.</p><label for="inviteCode">Codice invito</label><input id="inviteCode" autocomplete="off" placeholder="Inserisci il codice"><button class="primary full" id="checkInvite">Continua <span>↗</span></button><p class="form-note" id="formNote" aria-live="polite"></p></section></div>
 <script src="app.js"></script>
-<script>
-let alackInstallPrompt=null;
-const alackInstallButton=document.getElementById("pwaInstallBtn");
-window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();alackInstallPrompt=event;if(alackInstallButton)alackInstallButton.hidden=false;});
-if(alackInstallButton)alackInstallButton.addEventListener("click",async()=>{if(!alackInstallPrompt)return;alackInstallPrompt.prompt();await alackInstallPrompt.userChoice;alackInstallPrompt=null;alackInstallButton.hidden=true;});
-window.addEventListener("appinstalled",()=>{if(alackInstallButton)alackInstallButton.hidden=true;});
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Service worker:",error)));}
-</script>
-</body>
-</html>
+</body></html>
